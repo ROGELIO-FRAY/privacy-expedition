@@ -414,7 +414,7 @@ $("#cards").innerHTML=KEYS.map(k=>{const c=CH[k];return `<div class="glass card 
  <div><h4>${c.nick} <span style="color:${c.c}">· ${c.name}</span></h4><div class="sub">${c.tag} · queue step ${c.order} of 3</div><div class="sub" id="stg-${k}" style="color:#cfd7f7;margin-top:2px"></div></div><span class="badge" id="bd-${k}"></span></div>
  <div class="bigpct"><b class="num" id="pc-${k}">0%</b><span id="pcs-${k}"></span></div><div class="bar"><i id="br-${k}"></i></div>
  <canvas class="spark" id="sp-${k}"></canvas>
- <div class="kv">${[["bk","Blocks"],["rt","Speed"],["et","Time left"],["pr","Peers"],["dn","Download"],["up","Upload"],["cpu","CPU"],["ram","RAM"]].map(([id,l])=>`<div><small>${l}</small><span class="num" id="${id}-${k}">—</span></div>`).join("")}</div>
+ <div class="kv">${[["bk","Block now"],["rt","Speed"],["et","Time left"],["pr","Peers"],["dn","Download"],["up","Upload"],["cpu","CPU"],["ram","RAM"]].map(([id,l])=>`<div><small>${l}</small><span class="num" id="${id}-${k}">—</span></div>`).join("")}</div>
  <div class="tick" id="tk-${k}"></div><div class="about">${c.about}</div></div>`}).join("");
 
 function gauge(id,label,color){const ticks=Array.from({length:11},(_,i)=>{const a=(-120+i*24)*Math.PI/180,r1=78,r2=i%5?72:66;
@@ -539,7 +539,7 @@ function renderForecast(){const gE=grinEta(),m=S.monero||{},p=S.pirate||{};const
  const pEnd=p.running?(p.synced?0:p.eta):null,mS=stateOf("monero")==="wait"?(pEnd!=null&&gE!=null?pS+pEnd:null):0,mE=m.running?(m.synced?0:m.eta):null;
  rows.push({k:"monero",s:mS,e:mE!=null?(mS||0)+mE:null,after:"Pirate Chain",note:stateOf("monero")==="wait"?"starts when Pirate Chain finishes":"syncing now"});
  const horizon=Math.max(3600*6,...rows.map(r=>(r.e||r.s||0)*1.08));
- $("#fc").innerHTML=rows.map(r=>{const c=CH[r.k].c,l=(r.s||0)/horizon*100,wd=r.e!=null?Math.max(1.5,(r.e-(r.s||0))/horizon*100):Math.max(4,100-l);
+ $("#fc").innerHTML=rows.map(r=>{const c=CH[r.k].c;let l=(r.s||0)/horizon*100,wd=r.e!=null?Math.max(1.5,(r.e-(r.s||0))/horizon*100):Math.max(4,100-l);if(r.s==null&&r.e==null){l=86;wd=14;}
   return `<div class="fcrow"><div class="nm"><i style="background:${c};box-shadow:0 0 8px ${c}"></i>${CH[r.k].name}</div><div class="fctrack"><span class="${r.e==null?"est":""}" style="left:${l}%;width:${Math.min(100-l,wd)}%;background:${c}"></span></div>
   <div class="when">${r.e===0?"<b>Done ✓</b>":r.e!=null?`<b>${clockAt(r.e)}</b>${dur(r.e)}`:`<b>Queued</b>${r.s?"after "+clockAt(r.s):r.after?"after "+r.after:"…"}`}</div></div>`}).join("")+
  `<div class="fcaxis"><span>now</span><span>${dur(horizon/2)}</span><span>${dur(horizon)}</span></div>`;
@@ -578,7 +578,7 @@ function update(){const sys=S.system||{},sizes=sys.sizes||{},net=S.net||{},ps=S.
   $("#pc-"+k).textContent=(p*100).toFixed(p<.1?2:1)+"%";$("#br-"+k).style.width=(p*100).toFixed(2)+"%";$("#rg-"+k).setAttribute("stroke-dasharray",`${p*213.6} 214`);
   $("#stg-"+k).textContent=st==="wait"?"Waiting for its turn in the queue":(d.stage||"")+(k==="grin"&&!d.synced&&d.stage_n?` · stage ${d.stage_n}/3`:"");
   $("#pcs-"+k).textContent=st==="wait"?"in queue":`reading ${k==="grin"?(d.synced?"today":"headers"):monYr(eraOf(k))} · ${bytes(sizes[CH[k].dir])} on disk`;
-  $("#bk-"+k).textContent=d.cur!=null?`${(d.cur/1e6).toFixed(2)}/${(d.tot/1e6).toFixed(2)}M`:"—";$("#rt-"+k).textContent=d.rate?fmt(d.rate)+"/m":st==="run"?"timing…":"—";
+  $("#bk-"+k).textContent=d.cur!=null?fmt(d.cur):"—";$("#rt-"+k).textContent=d.rate?fmt(d.rate)+"/m":st==="run"?"timing…":"—";
   $("#et-"+k).textContent=st==="done"?"Done!":st==="run"?(k==="grin"&&d.eta?dur(grinEta()):dur(d.eta)):"—";$("#pr-"+k).textContent=d.peers??"—";
   $("#dn-"+k).textContent=net[k]?rateFmt(net[k].down):"—";$("#up-"+k).textContent=net[k]?rateFmt(net[k].up):"—";
   $("#cpu-"+k).textContent=ps[k]?ps[k].cpu.toFixed(0)+"%":"—";$("#ram-"+k).textContent=ps[k]?bytes(ps[k].ram):"—";
@@ -637,7 +637,7 @@ function pctNow(k){const d=S[k];if(!d||!d.running)return overall(k);if(d.synced)
 function tick(){if(!S)return;const age=Math.max(0,Date.now()/1000-S.time);
  for(const k of KEYS){const d=S[k]||{};if(stateOf(k)!=="run"||!d.rate)continue;const p=pctNow(k),c=curNow(k);
   $("#pc-"+k).textContent=(p*100).toFixed(p<.1?2:1)+"%";$("#br-"+k).style.width=(p*100).toFixed(3)+"%";$("#rg-"+k).setAttribute("stroke-dasharray",`${p*213.6} 214`);
-  $("#bk-"+k).textContent=`${(c/1e6).toFixed(3)}/${(d.tot/1e6).toFixed(2)}M`;
+  $("#bk-"+k).textContent=fmt(c);$("#pc-"+k).textContent=(p*100).toFixed(3)+"%";
   if(d.eta)$("#et-"+k).textContent=dur(Math.max(0,(k==="grin"?grinEta():d.eta)-age));
   $("#ex-tr-"+k).setAttribute("width",1000*p);$("#ex-"+k).setAttribute("transform",`translate(${110+1000*p} ${lanes[k]})`);
   const lab=`${CH[k].nick} · ${(p*100).toFixed(2)}%`;$("#ex-l-"+k).textContent=lab;$("#ex-lb-"+k).setAttribute("width",lab.length*7.4+24);}}
