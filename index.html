@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Privacy Expedition · Live</title><meta name="theme-color" content="#060914"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{--bg:#060914;--bg2:#0b1024;--glass:rgba(17,24,48,.62);--glass2:rgba(255,255,255,.035);--line:rgba(150,175,255,.14);--line2:rgba(150,175,255,.28);
+--txt:#eef1ff;--dim:#8f9bc4;--dim2:#5f6a93;--grin:#34e08a;--arrr:#f6c445;--xmr:#ff7b1c;--net:#5cc8ff;--up:#c38bff;--disk:#ff5fa2;--warn:#ff5d6c;--ok:#3ee6a3;
+--r:20px;--mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,monospace}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--txt);font:14px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+body{overflow-x:hidden}
+#bgfx{position:fixed;inset:0;z-index:0}
+.noise{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.05;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+.app{position:relative;z-index:1;max-width:1560px;margin:0 auto;padding:16px 22px 60px}
+.num{font-variant-numeric:tabular-nums}
+/* top bar */
+.top{display:flex;align-items:center;gap:14px;padding:10px 16px;margin-bottom:14px;position:sticky;top:10px;z-index:20}
+.brand{display:flex;align-items:center;gap:10px}
+.brand h1{margin:0;font-size:19px;font-weight:800;letter-spacing:.2px}
+.brand h1 span{background:linear-gradient(90deg,var(--grin),var(--arrr) 50%,var(--xmr));-webkit-background-clip:text;color:transparent}
+.livep{display:flex;align-items:center;gap:6px;font-size:10.5px;letter-spacing:1.6px;text-transform:uppercase;color:var(--dim);padding:4px 9px;border:1px solid var(--line);border-radius:20px}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 0 rgba(62,230,163,.7);animation:pulse 1.6s infinite}
+.dot.bad{background:var(--warn);animation:none}
+@keyframes pulse{70%{box-shadow:0 0 0 9px rgba(62,230,163,0)}100%{box-shadow:0 0 0 0 rgba(62,230,163,0)}}
+.kpis{display:flex;gap:8px;margin-left:auto;flex-wrap:wrap}
+.kpi{display:flex;align-items:center;gap:8px;padding:6px 12px;border-radius:12px;background:var(--glass2);border:1px solid var(--line);min-width:118px}
+.kpi i{font-style:normal;width:26px;height:26px;border-radius:8px;display:grid;place-items:center;font-size:13px}
+.kpi b{display:block;font-size:14px;line-height:1.1}.kpi small{display:block;font-size:10px;color:var(--dim);letter-spacing:.8px;text-transform:uppercase}
+.clock{font-size:12.5px;color:var(--dim);padding-left:6px;white-space:nowrap}
+/* glass */
+.glass{background:var(--glass);border:1px solid var(--line);border-radius:var(--r);backdrop-filter:blur(14px) saturate(140%);-webkit-backdrop-filter:blur(14px) saturate(140%);position:relative}
+.glass::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;background:linear-gradient(160deg,rgba(255,255,255,.14),transparent 40%,transparent 70%,rgba(255,255,255,.06));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none}
+.ph{display:flex;align-items:center;gap:10px;padding:14px 18px 4px}
+.ph h3{margin:0;font-size:11.5px;letter-spacing:1.8px;text-transform:uppercase;color:var(--dim);font-weight:700}
+.ph .aside{margin-left:auto;font-size:12px;color:var(--dim2)}
+.g{display:grid;gap:14px}.g12{grid-template-columns:repeat(12,1fr)}
+.s3{grid-column:span 3}.s4{grid-column:span 4}.s5{grid-column:span 5}.s6{grid-column:span 6}.s7{grid-column:span 7}.s8{grid-column:span 8}.s12{grid-column:span 12}
+.mt{margin-top:14px}
+/* alerts */
+#alerts{display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+.alert{flex:1 1 380px;display:flex;gap:12px;align-items:center;padding:10px 14px;border-radius:14px;background:linear-gradient(90deg,rgba(255,93,108,.16),rgba(255,93,108,.05));border:1px solid rgba(255,93,108,.38);animation:slideIn .5s}
+.alert.amber{background:linear-gradient(90deg,rgba(246,196,69,.16),rgba(246,196,69,.04));border-color:rgba(246,196,69,.38)}
+.alert .ic{font-size:20px;animation:wob 1.4s infinite}.alert b{color:#ffc2c8}.alert.amber b{color:#ffe29a}
+@keyframes wob{50%{transform:rotate(-10deg) scale(1.12)}}@keyframes slideIn{from{opacity:0;transform:translateY(-8px)}}
+/* stage */
+.stage{height:440px;overflow:hidden;border-radius:var(--r)}
+.scene{position:absolute;inset:0;opacity:0;transition:opacity 1.1s ease,filter 1.1s ease;filter:blur(6px);pointer-events:none}
+.scene.on{opacity:1;filter:none;pointer-events:auto}
+.scene svg.art{position:absolute;inset:0;width:100%;height:100%}
+.cap{position:absolute;left:24px;top:20px;max-width:440px;z-index:3;padding:14px 16px;border-radius:16px;background:linear-gradient(135deg,rgba(6,9,20,.72),rgba(6,9,20,.35));backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border:1px solid var(--line)}
+.cap .kick{font-size:10.5px;letter-spacing:2px;text-transform:uppercase;color:var(--dim)}
+.cap h2{margin:3px 0 6px;font-size:22px;line-height:1.15}
+.cap p{margin:0;color:#d3daf7;font-size:13.5px}
+.stagebar{position:absolute;left:0;right:0;bottom:0;z-index:5;display:flex;align-items:center;gap:10px;padding:10px 16px;background:linear-gradient(transparent,rgba(6,9,20,.75))}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--dim);border-radius:20px;padding:4px 11px;font-size:11.5px;cursor:pointer;position:relative;overflow:hidden;transition:.25s}
+.chip:hover{color:var(--txt);border-color:var(--line2)}
+.chip.on{color:#fff;border-color:rgba(255,255,255,.4);background:rgba(255,255,255,.1)}
+.chip.on::after{content:"";position:absolute;left:0;bottom:0;height:2px;width:100%;background:#fff;transform-origin:left;animation:fill var(--dur,14s) linear forwards}
+@keyframes fill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.pin{margin-left:auto;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--txt);border-radius:10px;padding:5px 11px;cursor:pointer;font-size:12px}
+.pin.on{background:rgba(62,230,163,.18);border-color:rgba(62,230,163,.4)}
+/* narrator + forecast */
+.narr{display:flex;gap:12px;padding:12px 16px 16px;align-items:flex-start}
+.narr svg{flex:0 0 58px;height:58px;animation:bob 3s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-5px)}}
+.bub{flex:1;position:relative;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:14px;padding:10px 13px;min-height:96px}
+.bub::before{content:"";position:absolute;left:-7px;top:20px;width:12px;height:12px;background:inherit;border-left:1px solid var(--line);border-bottom:1px solid var(--line);transform:rotate(45deg);backdrop-filter:blur(14px)}
+#story{font-size:14.5px;line-height:1.5}#story .cur{display:inline-block;width:7px;height:15px;background:var(--txt);vertical-align:-2px;margin-left:1px;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.fc{padding:4px 18px 16px}
+.fcrow{display:grid;grid-template-columns:92px 1fr 118px;gap:10px;align-items:center;padding:7px 0;border-bottom:1px dashed var(--line)}
+.fcrow:last-child{border:0}
+.fcrow .nm{display:flex;align-items:center;gap:7px;font-weight:600;font-size:13px}
+.fcrow .nm i{width:9px;height:9px;border-radius:50%}
+.fctrack{height:10px;border-radius:6px;background:rgba(255,255,255,.06);position:relative;overflow:hidden}
+.fctrack span{position:absolute;top:0;bottom:0;border-radius:6px;transition:left 1.2s,width 1.2s}
+.fctrack span.est{background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.25) 0 4px,transparent 4px 8px)!important;opacity:.6}
+.fcrow .when{text-align:right;font-size:12px;color:var(--dim)}.fcrow .when b{display:block;color:var(--txt);font-size:13px}
+.fcaxis{display:flex;justify-content:space-between;font-size:10.5px;color:var(--dim2);margin:6px 0 0 102px;padding-right:128px}
+/* node cards */
+.card{padding:16px 18px 14px;overflow:hidden}
+.card .halo{position:absolute;right:-60px;top:-60px;width:220px;height:220px;border-radius:50%;background:var(--c);filter:blur(70px);opacity:.18;transition:opacity 1s}
+.card.active .halo{opacity:.32;animation:breathe 4s ease-in-out infinite}
+@keyframes breathe{50%{transform:scale(1.15);opacity:.42}}
+.card.active{border-color:color-mix(in srgb,var(--c) 55%,transparent);box-shadow:0 0 40px -14px var(--c)}
+.chd{display:flex;gap:12px;align-items:center;position:relative}
+.ring{position:relative;width:76px;height:76px;flex:0 0 76px}
+.ring svg.r{position:absolute;inset:0;transform:rotate(-90deg)}
+.ring .av{position:absolute;inset:11px;width:54px;height:54px}
+.card.active .ring .av{animation:bob 2.2s ease-in-out infinite}
+.chd h4{margin:0;font-size:17px}.chd .sub{color:var(--dim);font-size:12px}
+.badge{margin-left:auto;align-self:flex-start;font-size:10.5px;padding:4px 9px;border-radius:20px;letter-spacing:1px;text-transform:uppercase;border:1px solid var(--line);white-space:nowrap}
+.badge.run{background:rgba(62,230,163,.12);color:var(--ok);border-color:rgba(62,230,163,.38)}
+.badge.wait{background:rgba(255,255,255,.05);color:var(--dim)}
+.badge.done{background:var(--ok);color:#03220f;font-weight:800;border-color:var(--ok)}
+.bigpct{display:flex;align-items:baseline;gap:8px;margin:12px 0 2px}
+.bigpct b{font-size:34px;font-weight:800;letter-spacing:-1px}
+.bigpct span{color:var(--dim);font-size:12.5px}
+.bar{height:8px;border-radius:6px;background:rgba(255,255,255,.07);overflow:hidden;position:relative}
+.bar i{display:block;height:100%;width:0;border-radius:6px;background:linear-gradient(90deg,color-mix(in srgb,var(--c) 60%,#fff 0%),var(--c));transition:width 1.5s cubic-bezier(.2,.8,.2,1);position:relative;overflow:hidden;box-shadow:0 0 12px var(--c)}
+.bar i::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.6),transparent);transform:translateX(-100%);animation:shine 2.4s infinite}
+@keyframes shine{to{transform:translateX(100%)}}
+.spark{width:100%;height:46px;display:block;margin:10px 0 4px}
+.kv{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
+.kv div{background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.04);border-radius:10px;padding:6px 8px;min-width:0}
+.kv small{display:block;color:var(--dim);font-size:9.5px;letter-spacing:.9px;text-transform:uppercase;white-space:nowrap}
+.kv span{display:block;font-weight:650;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tick{margin-top:10px;height:58px;overflow:hidden;font:10.5px/1.45 var(--mono);color:#8fa2d6;-webkit-mask-image:linear-gradient(transparent,#000 35%)}
+.tick div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;animation:tk .5s}
+@keyframes tk{from{opacity:0;transform:translateY(8px)}}
+.about{margin-top:6px;font-size:11.5px;color:var(--dim2)}
+/* network */
+.chartwrap{position:relative;padding:4px 14px 6px}
+canvas.chart{width:100%;height:230px;display:block}
+.legend{display:flex;gap:14px;flex-wrap:wrap;padding:0 18px 4px;font-size:11.5px;color:var(--dim)}
+.legend span{display:flex;align-items:center;gap:6px}.legend i{width:10px;height:10px;border-radius:3px}
+.tip{position:absolute;pointer-events:none;background:rgba(6,9,20,.92);border:1px solid var(--line2);border-radius:10px;padding:8px 10px;font-size:11.5px;opacity:0;transition:opacity .15s;white-space:nowrap;z-index:5}
+.dials{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:6px 14px 16px}
+.dial{text-align:center;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.05);border-radius:16px;padding:10px 6px 8px}
+.dial svg{width:100%;max-width:170px;height:auto}
+.dial .lab{font-size:10.5px;letter-spacing:1px;text-transform:uppercase;color:var(--dim)}
+.dial .val{font-size:17px;font-weight:800}
+.needle{transition:transform 1.2s cubic-bezier(.3,1.4,.5,1);transform-origin:100px 100px}
+/* path */
+.path svg{width:100%;height:150px;display:block}
+.verdict{margin:0 18px 16px;padding:10px 12px;border-radius:12px;background:rgba(92,200,255,.08);border:1px solid rgba(92,200,255,.25);font-size:13px}
+.verdict b{color:#9fe0ff}
+/* wifi */
+.wifi{padding:6px 18px 16px}
+.wrow{display:flex;align-items:center;gap:14px}
+.bars{display:flex;align-items:flex-end;gap:4px;height:46px}
+.bars i{width:10px;border-radius:3px;background:rgba(255,255,255,.1);transition:background .6s}
+.wgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:12px}
+.wgrid div{background:rgba(255,255,255,.035);border-radius:10px;padding:7px 9px}
+.wgrid small{display:block;font-size:9.5px;color:var(--dim);letter-spacing:.9px;text-transform:uppercase}
+.wgrid span{font-weight:650}
+.btn{margin-top:12px;width:100%;border:0;border-radius:12px;padding:10px;font-weight:700;font-size:13px;cursor:pointer;color:#06101f;background:linear-gradient(90deg,var(--net),#8be3ff);transition:.2s}
+.btn:hover{filter:brightness(1.08);transform:translateY(-1px)}.btn:disabled{opacity:.6;cursor:wait}
+.st{margin-top:10px;font-size:12.5px;color:var(--dim)}
+/* constellation + peers */
+canvas#const{width:100%;height:380px;display:block}
+.tabs{display:flex;gap:6px;padding:4px 18px 8px}
+.tab{border:1px solid var(--line);background:transparent;color:var(--dim);border-radius:10px;padding:4px 10px;font-size:12px;cursor:pointer}
+.tab.on{color:#fff;background:rgba(255,255,255,.08);border-color:var(--line2)}
+.ptable{max-height:330px;overflow:auto;margin:0 10px 12px;border-radius:12px}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{position:sticky;top:0;background:rgba(11,16,36,.97);text-align:left;font-weight:600;color:var(--dim);font-size:10.5px;letter-spacing:.8px;text-transform:uppercase;padding:7px 8px}
+td{padding:6px 8px;border-top:1px solid rgba(255,255,255,.04);white-space:nowrap}
+td.ip{font-family:var(--mono);font-size:11.5px}
+.dirb{font-size:10px;padding:2px 6px;border-radius:6px;background:rgba(255,255,255,.07)}
+.mini{display:inline-block;height:6px;border-radius:3px;background:var(--net);vertical-align:middle;margin-right:6px;min-width:2px}
+/* events + basecamp */
+.events{max-height:300px;overflow:auto;padding:4px 18px 16px}
+.ev{display:grid;grid-template-columns:26px 1fr auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.04);animation:tk .5s}
+.ev .ic{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;font-size:13px;background:rgba(255,255,255,.06)}
+.ev .tm{font-size:11px;color:var(--dim2);white-space:nowrap}
+.base{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:8px 18px 18px;text-align:center}
+.base svg{width:100%;max-width:110px}
+.base .lab{font-size:10.5px;color:var(--dim);letter-spacing:.9px;text-transform:uppercase}.base .val{font-weight:700;font-size:13px}
+#confetti{position:fixed;inset:0;pointer-events:none;z-index:50}
+.toast{position:fixed;left:50%;top:84px;transform:translateX(-50%) translateY(-10px) scale(.9);opacity:0;z-index:60;padding:16px 26px;border-radius:18px;background:linear-gradient(135deg,#1b2a5c,#0d1534);border:1px solid var(--ok);font-size:18px;font-weight:800;transition:.5s;box-shadow:0 20px 60px -10px rgba(62,230,163,.5)}
+.toast.on{opacity:1;transform:translateX(-50%) scale(1)}
+footer{margin-top:18px;text-align:center;color:var(--dim2);font-size:11.5px}
+::-webkit-scrollbar{width:8px}::-webkit-scrollbar-thumb{background:rgba(255,255,255,.12);border-radius:8px}
+@media(max-width:1180px){.s3,.s4,.s5,.s6,.s7,.s8{grid-column:span 12}}
+@media(max-width:760px){.app{padding:10px 10px 40px}.top{flex-wrap:wrap;position:static;gap:8px}.brand h1{font-size:16px}.clock{display:none}
+ .kpis{width:100%;margin:0;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.kpi{min-width:0;padding:6px 8px}.kpi i{display:none}.kpi b{font-size:13px}
+ .stage{height:300px}.cap{left:10px;top:10px;right:10px;max-width:none;padding:10px 12px}.cap h2{font-size:17px}.cap p{font-size:12px}
+ .stagebar{padding:8px}.chips{flex-wrap:nowrap;overflow-x:auto}.pin{display:none}
+ .dials{grid-template-columns:repeat(2,1fr)}.base{grid-template-columns:repeat(2,1fr)}.kv{grid-template-columns:repeat(2,1fr)}
+ canvas.chart{height:190px}canvas#const{height:300px}.path svg{height:110px}.fcrow{grid-template-columns:78px 1fr 104px}.fcaxis{margin-left:88px;padding-right:112px}
+ .alert{flex-basis:100%}#alerts{gap:6px}}
+</style></head>
+<body>
+<canvas id="bgfx"></canvas><div class="noise"></div><canvas id="confetti"></canvas><div class="toast" id="toast"></div>
+<div class="app">
+ <div class="glass top">
+  <div class="brand"><svg width="30" height="30" viewBox="0 0 40 40"><defs><linearGradient id="lg" x1="0" x2="1"><stop offset="0" stop-color="#34e08a"/><stop offset=".5" stop-color="#f6c445"/><stop offset="1" stop-color="#ff7b1c"/></linearGradient></defs><path d="M20 3l14 6v10c0 9-6 15-14 18C12 34 6 28 6 19V9z" fill="rgba(255,255,255,.04)" stroke="url(#lg)" stroke-width="2.6"/><path d="M14 20l4 4 8-9" fill="none" stroke="url(#lg)" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+   <h1>Privacy Expedition <span>Mission Control</span></h1></div>
+  <div class="livep"><span class="dot" id="livedot"></span><span id="livetxt">Live</span></div>
+  <div class="kpis">
+   <div class="kpi"><i style="background:rgba(92,200,255,.15);color:var(--net)">↓</i><div><b class="num" id="k-down">—</b><small>Download</small></div></div>
+   <div class="kpi"><i style="background:rgba(195,139,255,.15);color:var(--up)">↑</i><div><b class="num" id="k-up">—</b><small>Upload</small></div></div>
+   <div class="kpi"><i style="background:rgba(255,95,162,.15);color:var(--disk)">⛁</i><div><b class="num" id="k-disk">—</b><small>Disk write</small></div></div>
+   <div class="kpi"><i style="background:rgba(62,230,163,.15);color:var(--ok)">◉</i><div><b class="num" id="k-peers">—</b><small>Peers</small></div></div>
+   <div class="kpi"><i style="background:rgba(246,196,69,.15);color:var(--arrr)" id="k-bat-i">⚡</i><div><b class="num" id="k-bat">—</b><small>Battery</small></div></div>
+  </div>
+  <div class="clock num" id="clock"></div>
+ </div>
+ <div id="alerts"></div>
+
+ <div class="g g12">
+  <div class="glass stage s8" id="stage"><div class="stagebar"><div class="chips" id="chips"></div><button class="pin" id="pin">⏸ Auto-play</button></div></div>
+  <div class="s4 g" style="align-content:start">
+   <div class="glass"><div class="ph"><h3>Live narration</h3><span class="aside">Ollie the guide</span></div>
+    <div class="narr"><svg viewBox="0 0 64 64"><ellipse cx="32" cy="38" rx="20" ry="22" fill="#6b5bd6"/><ellipse cx="32" cy="44" rx="12" ry="13" fill="#bdb4ff"/><circle cx="24" cy="30" r="9" fill="#fff"/><circle cx="40" cy="30" r="9" fill="#fff"/><circle cx="24" cy="31" r="4.5" fill="#1b1440"><animate attributeName="r" values="4.5;4.5;.6;4.5" dur="4s" repeatCount="indefinite"/></circle><circle cx="40" cy="31" r="4.5" fill="#1b1440"><animate attributeName="r" values="4.5;4.5;.6;4.5" dur="4s" repeatCount="indefinite"/></circle><path d="M29 37l3 4 3-4z" fill="#f6c445"/><path d="M14 18l6 6M50 18l-6 6" stroke="#6b5bd6" stroke-width="5" stroke-linecap="round"/></svg>
+    <div class="bub"><div id="story"></div></div></div></div>
+   <div class="glass"><div class="ph"><h3>Finish forecast</h3><span class="aside" id="fc-aside"></span></div><div class="fc" id="fc"></div></div>
+  </div>
+ </div>
+
+ <div class="g g12 mt" id="cards"></div>
+
+ <div class="g g12 mt">
+  <div class="glass s8"><div class="ph"><h3>Network traffic · last hour</h3><span class="aside" id="net-aside"></span></div>
+   <div class="legend"><span><i style="background:var(--grin)"></i>Grin ↓</span><span><i style="background:var(--arrr)"></i>Pirate ↓</span><span><i style="background:var(--xmr)"></i>Monero ↓</span><span><i style="background:var(--net)"></i>Whole Mac ↓</span><span><i style="background:var(--up)"></i>Whole Mac ↑</span><span><i style="background:var(--disk)"></i>Disk write (MB/s, right axis)</span></div>
+   <div class="chartwrap"><canvas class="chart" id="netchart"></canvas><div class="tip" id="nettip"></div></div>
+   <div class="dials" id="dials"></div></div>
+  <div class="s4 g" style="align-content:start">
+   <div class="glass"><div class="ph"><h3>Wi-Fi &amp; internet</h3><span class="aside" id="wifi-aside"></span></div><div class="wifi" id="wifi"></div></div>
+   <div class="glass"><div class="ph"><h3>Session totals</h3><span class="aside">since the nodes started</span></div><div id="totals" style="display:flex;gap:16px;align-items:center;padding:8px 18px 18px"></div></div>
+  </div>
+ </div>
+
+ <div class="glass mt path"><div class="ph"><h3>The data pipeline · where the speed goes</h3><span class="aside">wider pipe = more capacity · red = the bottleneck</span></div>
+  <svg id="pipe" viewBox="0 0 1500 150" preserveAspectRatio="xMidYMid meet"></svg><div class="verdict" id="verdict"></div></div>
+
+ <div class="g g12 mt">
+  <div class="glass s7"><div class="ph"><h3>Peer constellation</h3><span class="aside" id="const-aside">hover a star for details</span></div><canvas id="const"></canvas><div class="tip" id="ctip"></div></div>
+  <div class="glass s5"><div class="ph"><h3>Connected peers</h3><span class="aside" id="peer-aside"></span></div><div class="tabs" id="ptabs"></div><div class="ptable" id="ptable"></div></div>
+ </div>
+
+ <div class="g g12 mt">
+  <div class="glass s6"><div class="ph"><h3>Expedition log</h3><span class="aside">milestones &amp; changes</span></div><div class="events" id="events"></div></div>
+  <div class="glass s6"><div class="ph"><h3>Basecamp · your Mac &amp; drive</h3><span class="aside" id="base-aside"></span></div><div class="base" id="base"></div>
+   <div class="ph" style="padding-top:0"><h3>Space on the SanDisk</h3></div><div style="padding:6px 18px 18px"><div id="diskbar" style="display:flex;height:16px;border-radius:8px;overflow:hidden;background:rgba(255,255,255,.06)"></div><div class="legend" id="disklegend" style="padding:8px 0 0"></div></div></div>
+ </div>
+ <footer>📱 Live copy on GitHub Pages: your Mac sends fresh data every 30 seconds (peer addresses masked). · 🛡 Auto-recovery is on: after a restart, power loss, Wi-Fi drop or drive replug, everything comes back by itself. · Everything here runs on your Mac. Nothing leaves it except the nodes' own peer traffic. · <span id="foot"></span></footer>
+</div>
+<script>
+"use strict";
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const CH={
+ grin:{name:"Grin",nick:"Grinny",c:"#34e08a",gen:new Date("2019-01-15"),order:1,dir:"grin-node",tag:"The tiny one",about:"Mimblewimble deletes spent history, so the whole chain stays a few GB."},
+ pirate:{name:"Pirate Chain",nick:"Captain Arrr",c:"#f6c445",gen:new Date("2018-08-29"),order:2,dir:"pirate-node",tag:"The always-shielded one",about:"Every send shielded with zk-SNARKs. Running the patched v6.0.14."},
+ monero:{name:"Monero",nick:"Mona",c:"#ff7b1c",gen:new Date("2014-04-18"),order:3,dir:"monero-blockchain",tag:"The big one",about:"Ring signatures, stealth addresses, RingCT. Largest chain, so it's last in line."}};
+const KEYS=Object.keys(CH);
+let S=null,HIST=[],prevSynced={},lastOk=0,peerTab="monero";
+
+/* ---------- formatting ---------- */
+const fmt=n=>n==null||isNaN(n)?"—":Math.round(n).toLocaleString();
+function rateFmt(bps){if(bps==null)return "—";const b=bps*8;if(b>=1e6)return (b/1e6).toFixed(b>=1e7?0:1)+" Mbps";if(b>=1e3)return (b/1e3).toFixed(0)+" kbps";return Math.round(b)+" bps";}
+function bytes(b){if(!b)return "0 B";const u=["B","KB","MB","GB","TB"];let i=0;while(b>=1000&&i<4){b/=1000;i++;}return b.toFixed(b>=100||i<2?0:1)+" "+u[i];}
+function dur(s){if(s==null||!isFinite(s))return "measuring…";s=Math.max(0,s);const d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.round(s%3600/60);
+ return d?`${d}d ${h}h`:h?`${h}h ${m}m`:`${m}m`;}
+function ago(t){const s=Date.now()/1000-t;if(s<60)return "just now";if(s<3600)return Math.floor(s/60)+"m ago";if(s<86400)return Math.floor(s/3600)+"h ago";return Math.floor(s/86400)+"d ago";}
+function clockAt(sec){const d=new Date(Date.now()+sec*1000);const today=new Date().toDateString()===d.toDateString();
+ return (today?"Today ":d.toLocaleDateString(undefined,{weekday:"short"})+" ")+d.toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit"});}
+const pct=d=>d&&d.tot?Math.min(1,(d.cur||0)/d.tot):0;
+function overall(k){const d=S&&S[k];if(!d||!d.running)return d&&d.synced?1:(prevPct[k]||0);if(d.synced)return 1;
+ if(k==="grin"){const n=d.stage_n||1,w=[0,.55,.85,1];return w[n-1]+(w[n]-w[n-1])*pct(d);}return pct(d);}
+const prevPct={grin:0,pirate:0.021,monero:0};
+function stateOf(k){const d=S&&S[k];if(!d||!d.running)return "wait";return d.synced?"done":"run";}
+function eraOf(k){const d=S[k];if(k==="pirate"&&d&&d.era)return new Date(d.era);const g=CH[k].gen.getTime();return new Date(g+(Date.now()-g)*pct(d));}
+const monYr=d=>d.toLocaleDateString(undefined,{month:"short",year:"numeric"});
+const esc=s=>String(s??"").replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+
+/* ---------- avatars (original characters) ---------- */
+const AV={
+grin:(sz=62,x="",y="")=>`<svg class="av" ${x!==""?`x="${x}" y="${y}"`:""} width="${sz}" height="${sz}" viewBox="0 0 100 100"><line x1="50" y1="6" x2="50" y2="20" stroke="#34e08a" stroke-width="4"/><circle cx="50" cy="6" r="5" fill="#b6ffd6"><animate attributeName="opacity" values="1;.2;1" dur="1.4s" repeatCount="indefinite"/></circle><rect x="14" y="20" width="72" height="62" rx="22" fill="#1d7347"/><rect x="20" y="26" width="60" height="50" rx="17" fill="#34e08a"/><rect x="28" y="36" width="44" height="20" rx="10" fill="#0b2a1a"/><ellipse cx="40" cy="46" rx="5" ry="5" fill="#b6ffd6"><animate attributeName="ry" values="5;5;.6;5" dur="3.6s" repeatCount="indefinite"/></ellipse><ellipse cx="60" cy="46" rx="5" ry="5" fill="#b6ffd6"><animate attributeName="ry" values="5;5;.6;5" dur="3.6s" repeatCount="indefinite"/></ellipse><path d="M36 64q14 10 28 0" stroke="#0b2a1a" stroke-width="4" fill="none" stroke-linecap="round"/><rect x="6" y="44" width="10" height="18" rx="4" fill="#1d7347"/><rect x="84" y="44" width="10" height="18" rx="4" fill="#1d7347"/></svg>`,
+pirate:(sz=62,x="",y="")=>`<svg class="av" ${x!==""?`x="${x}" y="${y}"`:""} width="${sz}" height="${sz}" viewBox="0 0 100 100"><circle cx="50" cy="58" r="30" fill="#e8b98a"/><path d="M12 40q38-34 76 0q-6 8-38 6q-32 2-38-6z" fill="#2a2140"/><path d="M22 36q28-10 56 0" stroke="#f6c445" stroke-width="3" fill="none"/><circle cx="50" cy="28" r="5" fill="#f6c445"/><circle cx="62" cy="56" r="4.5" fill="#2a2140"/><path d="M30 48h22" stroke="#111" stroke-width="3"/><ellipse cx="40" cy="57" rx="8" ry="7" fill="#111"/><path d="M38 72q12 8 24 0" stroke="#7a3b2a" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="80" cy="64" r="4" fill="none" stroke="#f6c445" stroke-width="2.5"/></svg>`,
+monero:(sz=62,x="",y="")=>`<svg class="av" ${x!==""?`x="${x}" y="${y}"`:""} width="${sz}" height="${sz}" viewBox="0 0 100 100"><path d="M14 88q2-50 36-56q34 6 36 56z" fill="#ff7b1c"/><path d="M22 60q28-40 56 0v6q-28-10-56 0z" fill="#d95f00"/><circle cx="50" cy="56" r="22" fill="#f1c9a5"/><rect x="28" y="44" width="44" height="14" rx="7" fill="#24345e"/><rect x="32" y="46" width="15" height="10" rx="5" fill="#7fd3ff"><animate attributeName="opacity" values="1;.55;1" dur="2s" repeatCount="indefinite"/></rect><rect x="53" y="46" width="15" height="10" rx="5" fill="#7fd3ff"/><path d="M42 68q8 5 16 0" stroke="#7a3b2a" stroke-width="3.5" fill="none" stroke-linecap="round"/><circle cx="50" cy="26" r="7" fill="#fff"/></svg>`};
+
+/* ---------- background: aurora + stars ---------- */
+const bg=$("#bgfx"),bx=bg.getContext("2d");let stars=[],shoot=null;
+function rsz(){const r=devicePixelRatio||1;bg.width=innerWidth*r;bg.height=innerHeight*r;stars=Array.from({length:240},()=>({x:Math.random()*bg.width,y:Math.random()*bg.height,r:(Math.random()*1.3+.2)*r,p:Math.random()*6}));}
+addEventListener("resize",rsz);rsz();
+function drawBg(t){const w=bg.width,h=bg.height;bx.fillStyle="#060914";bx.fillRect(0,0,w,h);
+ const blobs=[["52,224,138",.18,.12],["255,123,28",.82,.2],["92,200,255",.5,.85],["195,139,255",.15,.75]];
+ blobs.forEach(([c,fx,fy],i)=>{const x=w*(fx+.06*Math.sin(t/9000+i*2)),y=h*(fy+.05*Math.cos(t/7000+i)),R=Math.max(w,h)*.45;
+  const g=bx.createRadialGradient(x,y,0,x,y,R);g.addColorStop(0,`rgba(${c},.10)`);g.addColorStop(1,`rgba(${c},0)`);bx.fillStyle=g;bx.fillRect(0,0,w,h);});
+ for(const s of stars){bx.globalAlpha=.25+.6*Math.abs(Math.sin(t/1500+s.p));bx.fillStyle="#fff";bx.beginPath();bx.arc(s.x,s.y,s.r,0,7);bx.fill();}
+ if(!shoot&&Math.random()<.003)shoot={x:Math.random()*w*.8,y:Math.random()*h*.35,l:0};
+ if(shoot){bx.globalAlpha=1-shoot.l/50;const gr=bx.createLinearGradient(shoot.x,shoot.y,shoot.x-120,shoot.y-50);gr.addColorStop(0,"#fff");gr.addColorStop(1,"rgba(255,255,255,0)");
+  bx.strokeStyle=gr;bx.lineWidth=2;bx.beginPath();bx.moveTo(shoot.x,shoot.y);bx.lineTo(shoot.x-120,shoot.y-50);bx.stroke();shoot.x+=16;shoot.y+=7;if(++shoot.l>50)shoot=null;}
+ bx.globalAlpha=1;drawConfetti();drawConst(t);requestAnimationFrame(drawBg);}
+
+/* ---------- confetti + toast ---------- */
+const cf=$("#confetti"),cx=cf.getContext("2d");let bits=[];
+function confetti(col){cf.width=innerWidth;cf.height=innerHeight;for(let i=0;i<300;i++)bits.push({x:innerWidth/2,y:innerHeight/3,vx:(Math.random()-.5)*18,vy:Math.random()*-15-4,r:Math.random()*360,c:[col,"#fff","#5cc8ff","#f6c445","#c38bff"][i%5],l:0});}
+function drawConfetti(){if(!bits.length)return;cx.clearRect(0,0,cf.width,cf.height);bits=bits.filter(b=>b.l<230);
+ for(const b of bits){b.vy+=.33;b.vx*=.99;b.x+=b.vx;b.y+=b.vy;b.r+=b.vx;b.l++;cx.save();cx.translate(b.x,b.y);cx.rotate(b.r/30);cx.fillStyle=b.c;cx.fillRect(-4,-7,8,14);cx.restore();}
+ if(!bits.length)cx.clearRect(0,0,cf.width,cf.height);}
+function toast(t){const e=$("#toast");e.textContent=t;e.classList.add("on");setTimeout(()=>e.classList.remove("on"),6500);}
+</script>
+<style>
+.drift{animation:drift 70s linear infinite}.drift2{animation:drift 36s linear infinite}
+@keyframes drift{to{transform:translateX(-600px)}}
+.wave1{animation:wave 6s ease-in-out infinite}.wave2{animation:wave 9s ease-in-out infinite reverse}
+@keyframes wave{50%{transform:translateX(-70px)}}
+.rock{animation:rock 3.2s ease-in-out infinite;transform-box:fill-box;transform-origin:center bottom}
+@keyframes rock{50%{transform:rotate(-4deg) translateY(4px)}}
+.snow{animation:snow linear infinite}@keyframes snow{from{transform:translate(0,-30px)}to{transform:translate(-40px,460px)}}
+.hop{animation:hop .9s ease-in-out infinite}@keyframes hop{50%{transform:translateY(-7px)}}
+.blk{opacity:0;animation:blk 10s infinite}@keyframes blk{8%,85%{opacity:1;transform:none}0%{opacity:0;transform:translateY(-34px)}100%{opacity:0}}
+.sign{animation:bob 2.4s ease-in-out infinite}.slot{transition:fill .8s}
+.twinkle{animation:tw 3s ease-in-out infinite}@keyframes tw{50%{opacity:.2}}
+.spin{animation:spin 18s linear infinite;transform-box:fill-box;transform-origin:center}@keyframes spin{to{transform:rotate(360deg)}}
+.glowp{animation:glowp 2.4s ease-in-out infinite}@keyframes glowp{50%{opacity:.45}}
+</style>
+<script>
+const SC=[],W=1200,H=440;
+const DEFS=`<defs>
+ <filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+ <filter id="soft"><feGaussianBlur stdDeviation="3"/></filter>
+ <linearGradient id="skyN" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a1030"/><stop offset="1" stop-color="#1a1d48"/></linearGradient>
+ <linearGradient id="skyG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#06201a"/><stop offset="1" stop-color="#0d3326"/></linearGradient>
+ <linearGradient id="skyP" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#151a45"/><stop offset=".7" stop-color="#3b2550"/><stop offset="1" stop-color="#5a3050"/></linearGradient>
+ <linearGradient id="skyM" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b1236"/><stop offset="1" stop-color="#2a2158"/></linearGradient>
+ <linearGradient id="mtn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a4790"/><stop offset="1" stop-color="#151b44"/></linearGradient>
+ <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22457e"/><stop offset="1" stop-color="#0b1a38"/></linearGradient>
+ <radialGradient id="moon"><stop offset="0" stop-color="#fff6d6"/><stop offset=".6" stop-color="#ffe3a0"/><stop offset="1" stop-color="#ffe3a0" stop-opacity="0"/></radialGradient>
+ <linearGradient id="beam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".18"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+</defs>`;
+function scene(id,label,kick,title,svg){SC.push({id,label});const d=document.createElement("div");d.className="scene";d.id="sc-"+id;
+ d.innerHTML=`<svg class="art" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">${DEFS}${svg}</svg>
+ <div class="cap"><div class="kick">${kick}</div><h2>${title}</h2><p id="cap-${id}"></p></div>`;$("#stage").insertBefore(d,$(".stagebar"));}
+const hills=(y,c,cls,amp=60)=>`<g class="${cls}"><path d="M0 ${y} ${Array.from({length:26},(_,i)=>`Q${i*100+50} ${y-amp-((i*37)%50)} ${i*100+100} ${y}`).join(" ")} V${H+300} H-600Z" fill="${c}"/></g>`;
+const skystars=n=>Array.from({length:n},(_,i)=>`<circle class="twinkle" cx="${(i*137)%W}" cy="${(i*71)%220}" r="${.6+i%3*.5}" fill="#fff" style="animation-delay:-${i*.3}s"/>`).join("");
+
+/* 1 Expedition */
+const lanes={grin:200,pirate:290,monero:380};
+scene("expedition","Overview","Scene 1 · The big picture","Three travellers, one road home",
+ `<rect x="-500" y="-300" width="2200" height="1040" fill="url(#skyN)"/>${skystars(70)}<circle cx="1040" cy="80" r="70" fill="url(#moon)" opacity=".5"/>`+hills(230,"#141c46","drift",50)+hills(270,"#101739","drift2",40)+
+ Object.entries(lanes).map(([k,y])=>`<rect x="110" y="${y}" width="1000" height="10" rx="5" fill="rgba(255,255,255,.07)"/>
+ <rect id="ex-tr-${k}" x="110" y="${y}" width="0" height="10" rx="5" fill="${CH[k].c}" filter="url(#glow)" style="transition:width 1.5s"/>
+ <text x="98" y="${y+9}" text-anchor="end" fill="#8f9bc4" font-size="13">${CH[k].gen.getFullYear()}</text>
+ <g transform="translate(1118 ${y-34})"><rect width="3" height="44" fill="#ddd"/><path d="M3 0h26l-6 8 6 8H3z" fill="${CH[k].c}"><animate attributeName="d" values="M3 0h26l-6 8 6 8H3z;M3 0h24l-3 8 3 8H3z;M3 0h26l-6 8 6 8H3z" dur="1.2s" repeatCount="indefinite"/></path></g>
+ <text x="1150" y="${y+9}" fill="#8f9bc4" font-size="13">Today</text>
+ <g id="ex-${k}" style="transition:transform 1.5s"><g class="hop">${AV[k](52,-26,-50)}</g><g transform="translate(32 -34)"><rect id="ex-lb-${k}" x="0" y="0" width="150" height="26" rx="13" fill="rgba(6,9,20,.7)" stroke="${CH[k].c}" stroke-opacity=".6"/><text id="ex-l-${k}" x="12" y="17.5" fill="#fff" font-size="13" font-weight="700"></text></g></g>`).join(""));
+
+/* 2 Grinny's tower */
+const gpeers=[[150,170],[110,320],[260,395],[1060,160],[1100,310],[960,395],[330,100],[880,100]];
+scene("grin","Grin","Scene 2 · Grinny's tower","Grinny is stacking block headers",
+ `<rect x="-500" y="-300" width="2200" height="1040" fill="url(#skyG)"/>${skystars(40)}<polygon points="600,0 520,440 680,440" fill="url(#beam)" class="glowp"/>`+hills(345,"#0b2a20","drift2",45)+`<rect x="-500" y="345" width="2200" height="400" fill="#08201a"/>`+
+ gpeers.map(([x,y],i)=>`<g id="gpeer${i}"><circle cx="${x}" cy="${y}" r="20" fill="#0f3b2a" stroke="#34e08a" stroke-opacity=".5"/><circle cx="${x}" cy="${y}" r="6" fill="#34e08a" filter="url(#glow)"><animate attributeName="r" values="5;8;5" dur="${1.5+i*.2}s" repeatCount="indefinite"/></circle>
+ <path id="gp${i}" d="M${x} ${y} Q${(x+600)/2} ${Math.min(y,140)-70} 600 150" fill="none" stroke="#34e08a" stroke-opacity=".14" stroke-dasharray="4 6"/>
+ <rect width="12" height="12" rx="2" fill="#8dffc0" filter="url(#glow)"><animateMotion dur="${2+i%3*.6}s" begin="${i*.35}s" repeatCount="indefinite"><mpath href="#gp${i}"/></animateMotion></rect></g>`).join("")+
+ Array.from({length:18},(_,i)=>`<rect class="slot" id="gs${i}" x="560" y="${332-i*9.5}" width="80" height="8" rx="2" fill="rgba(255,255,255,.07)"/>`).join("")+
+ `<g id="g-bot" style="transition:transform 1.5s">${AV.grin(70,565,60)}</g>
+ <g transform="translate(700 384)">${["Headers","Chain state","Recent blocks"].map((t,i)=>`<g transform="translate(${i*156} 0)"><rect id="gst${i}" width="146" height="34" rx="17" fill="rgba(255,255,255,.06)" stroke="#34e08a" stroke-opacity=".35"/><text x="73" y="22" text-anchor="middle" fill="#dfffee" font-size="13" font-weight="600">${i+1} · ${t}</text></g>`).join("")}</g>`);
+
+/* 3 Voyage */
+const yrs=[2018,2019,2020,2021,2022,2023,2024,2025,2026];
+scene("pirate","Pirate","Scene 3 · The voyage","Captain Arrr sails through the years",
+ `<rect x="-500" y="-300" width="2200" height="1040" fill="url(#skyP)"/>${skystars(50)}<circle cx="980" cy="110" r="120" fill="url(#moon)" opacity=".55"/><circle cx="980" cy="110" r="44" fill="#fff1c4"/>
+ <path d="M940 330 h80" stroke="#ffe7a8" stroke-opacity=".5" stroke-width="3"/><path d="M955 345 h50" stroke="#ffe7a8" stroke-opacity=".35" stroke-width="3"/>
+ <path d="M110 300 H1110" stroke="#f6c445" stroke-opacity=".35" stroke-width="2" stroke-dasharray="6 8"/>
+ ${yrs.map((y,i)=>`<g transform="translate(${110+i*125} 300)"><circle r="4" fill="#f6c445"/><text y="-12" text-anchor="middle" fill="#efe1b6" font-size="12">${y}</text></g>`).join("")}
+ <g id="harbor"><rect x="10" y="300" width="80" height="44" fill="#3b2e24"/><rect x="20" y="262" width="8" height="40" fill="#5a4636"/><circle cx="24" cy="258" r="7" fill="#ffd27a" filter="url(#glow)" class="glowp"/>
+ <g transform="translate(230 -40)"><g class="sign"><rect x="30" y="200" width="220" height="56" rx="10" fill="#241c3a" stroke="#f6c445"/><text x="140" y="224" text-anchor="middle" fill="#f6c445" font-size="14" font-weight="800">⚓ Docked in harbor</text><text x="140" y="244" text-anchor="middle" fill="#efe1b6" font-size="12">Sets sail when Grin finishes</text></g></g></g>
+ <g id="ship" style="transition:transform 2s"><g class="rock"><path d="M-62 0 H62 L44 28 H-44Z" fill="#6b3f22"/><path d="M-62 0 H62" stroke="#a06a3d" stroke-width="3"/><rect x="-3" y="-92" width="6" height="94" fill="#4a2c18"/><path d="M3 -88 Q50 -50 3 -10Z" fill="#f2ead8"/><path d="M-3 -82 Q-42 -50 -3 -18Z" fill="#e5dcc6"/><rect x="3" y="-104" width="46" height="18" fill="#111"/><text id="ship-era" x="26" y="-91" text-anchor="middle" fill="#f6c445" font-size="10" font-weight="800"></text>${AV.pirate(36,-30,-40)}</g></g>
+ <g class="wave2"><path d="M-100 334 ${Array.from({length:16},()=>`q40 -16 80 0 t80 0`).join(" ")} V800 H-600Z" fill="url(#sea)" opacity=".9"/></g>
+ <g class="wave1"><path d="M-100 356 ${Array.from({length:16},()=>`q50 -14 100 0 t100 0`).join(" ")} V800 H-600Z" fill="#10234a"/></g>`);
+
+/* 4 Summit */
+scene("monero","Monero","Scene 4 · The summit","Mona is climbing Monero mountain",
+ `<rect x="-500" y="-300" width="2200" height="1040" fill="url(#skyM)"/>${skystars(60)}<path d="M-50 440 L250 250 L420 330 L640 50 L860 300 L1000 220 L1250 440Z" fill="#141a40" opacity=".6" transform="translate(60 20)"/>
+ <path d="M-500 440 L330 170 L470 260 L640 46 L820 240 L960 160 L1700 440 V800 H-500Z" fill="url(#mtn)"/><path d="M640 46 L700 116 L668 106 L640 134 L612 102 L585 114Z" fill="#eef3ff"/>
+ <path id="mpath" d="M250 410 C420 400 520 370 470 340 S600 310 560 270 S660 230 610 190 S690 150 650 120 S650 80 642 58" fill="none" stroke="#ff7b1c" stroke-opacity=".3" stroke-width="3" stroke-dasharray="6 7"/>
+ <path id="mdone" d="M250 410 C420 400 520 370 470 340 S600 310 560 270 S660 230 610 190 S690 150 650 120 S650 80 642 58" fill="none" stroke="#ff7b1c" stroke-width="4" filter="url(#glow)"/>
+ <g transform="translate(642 58)"><rect x="-1" y="-46" width="3" height="46" fill="#ddd"/><path d="M2 -46h30l-7 9 7 9H2z" fill="#ff7b1c"><animate attributeName="d" values="M2 -46h30l-7 9 7 9H2z;M2 -46h28l-4 9 4 9H2z;M2 -46h30l-7 9 7 9H2z" dur="1s" repeatCount="indefinite"/></path></g>
+ <g id="ylab"></g><g id="climber" style="transition:transform 1.5s"><g class="hop">${AV.monero(48,-24,-50)}</g></g>
+ ${Array.from({length:60},(_,i)=>`<circle class="snow" cx="${(i*97)%1300}" cy="0" r="${1+i%3}" fill="#fff" opacity=".75" style="animation-duration:${6+i%7}s;animation-delay:-${(i*.41).toFixed(2)}s"/>`).join("")}`);
+
+/* 5 Data river (network) */
+scene("river","Network","Scene 5 · The data river","Live data flowing into your drive",
+ `<rect x="-500" y="-300" width="2200" height="1040" fill="url(#skyN)"/>${skystars(50)}
+ <g transform="translate(70 0)"><circle cx="70" cy="220" r="56" fill="#0e1a3e" stroke="#5cc8ff" stroke-opacity=".5"/><circle cx="70" cy="220" r="56" fill="none" stroke="#5cc8ff" stroke-opacity=".25" stroke-dasharray="3 6" class="spin"/>
+ <path d="M14 220h112M70 164v112M30 185q40 20 80 0M30 255q40-20 80 0" stroke="#5cc8ff" stroke-opacity=".4" fill="none"/><text x="70" y="300" text-anchor="middle" fill="#cfe6ff" font-size="13" font-weight="700">The Internet</text><text x="70" y="318" text-anchor="middle" fill="#8f9bc4" font-size="11" id="rv-peers"></text></g>
+ ${KEYS.map((k,i)=>{const y=120+i*100;return `<path id="rv${k}" d="M200 220 C 420 220 480 ${y} 700 ${y} S 900 220 1010 220" fill="none" stroke="${CH[k].c}" stroke-opacity=".18" stroke-width="16" stroke-linecap="round"/>
+ <g transform="translate(700 ${y-14})">${AV[k](28,-14,-16)}<rect x="22" y="-14" width="160" height="28" rx="14" fill="rgba(6,9,20,.75)" stroke="${CH[k].c}" stroke-opacity=".6"/><text id="rv-t-${k}" x="34" y="5" fill="#fff" font-size="12.5" font-weight="700"></text></g><g id="rvb-${k}"></g>`}).join("")}
+ <g transform="translate(1010 160)"><rect width="130" height="120" rx="16" fill="#1b2452" stroke="#7fa0ff"/><rect x="18" y="20" width="94" height="10" rx="5" fill="#7fa0ff" opacity=".4"/><text x="65" y="66" text-anchor="middle" fill="#fff" font-size="15" font-weight="800">SanDisk</text><text x="65" y="88" text-anchor="middle" fill="#ff8fc0" font-size="12" font-weight="700" id="rv-disk"></text>
+ <circle cx="112" cy="104" r="5" fill="#3ee6a3" class="glowp"/></g>`);
+
+/* 6 Basecamp */
+scene("basecamp","Power","Scene 6 · Basecamp","Power and the drive cable",
+ `<rect x="-500" y="-300" width="2200" height="1040" fill="url(#skyN)"/>${skystars(40)}
+ <g transform="translate(110 140)"><rect width="210" height="112" rx="18" fill="rgba(255,255,255,.03)" stroke="#cfd8ff" stroke-width="6"/><rect x="210" y="36" width="16" height="40" rx="4" fill="#cfd8ff"/>
+ <rect id="bat-fill" x="10" y="10" width="0" height="92" rx="11" fill="#3ee6a3" style="transition:width 1.5s,fill 1s" filter="url(#glow)"/><text id="bat-txt" x="105" y="68" text-anchor="middle" font-size="32" font-weight="900" fill="#fff"></text>
+ <text id="bat-sub" x="105" y="146" text-anchor="middle" font-size="15" fill="#d3daf7"></text><path id="bolt" d="M98 -44 l-18 34 h16 l-8 30 26-40 h-16 l10-24z" fill="#f6c445" opacity="0" filter="url(#glow)"/></g>
+ <g transform="translate(470 120)"><rect width="150" height="120" rx="16" fill="#1b2452" stroke="#7fa0ff"/><text x="75" y="55" text-anchor="middle" fill="#fff" font-size="16" font-weight="800">SanDisk</text><text x="75" y="78" text-anchor="middle" fill="#8f9bc4" font-size="12">Extreme Pro 1 TB</text></g>
+ <path id="cable" d="M620 180 C 700 180 760 180 840 180" stroke="rgba(255,255,255,.12)" stroke-width="22" stroke-linecap="round" fill="none"/><g id="cablebits"></g>
+ <g transform="translate(840 120)"><rect width="190" height="120" rx="16" fill="#1b2452" stroke="#7fa0ff"/><rect x="20" y="18" width="150" height="70" rx="8" fill="#0d1430"/><text x="95" y="60" text-anchor="middle" fill="#fff" font-size="16" font-weight="800">Your Mac</text><rect x="60" y="96" width="70" height="8" rx="4" fill="#7fa0ff"/></g>
+ <text id="usb-txt" x="730" y="150" text-anchor="middle" fill="#fff" font-size="15" font-weight="800"></text><text id="usb-sub" x="730" y="290" text-anchor="middle" fill="#d3daf7" font-size="13.5"></text>`);
+
+/* 7 How it works */
+scene("explain","Explained","Scene 7 · How it works","What your nodes are actually doing",
+ `<rect x="-500" y="-300" width="2200" height="1040" fill="url(#skyN)"/>${skystars(40)}
+ <g transform="translate(560 160)">${Array.from({length:7},(_,i)=>`<g class="blk" style="animation-delay:${i*.9}s"><rect x="${i*88}" y="0" width="70" height="70" rx="12" fill="#1b2a5c" stroke="#7fa0ff"/><text x="${i*88+35}" y="32" text-anchor="middle" fill="#cfe0ff" font-size="12">block</text><text x="${i*88+35}" y="50" text-anchor="middle" fill="#7fa0ff" font-size="11">#${i+1}</text>${i<6?`<path d="M${i*88+70} 35 h18" stroke="#7fa0ff" stroke-width="3"/>`:""}<text x="${i*88+35}" y="96" text-anchor="middle" font-size="18">🔒</text></g>`).join("")}</g>
+ <g transform="translate(40 330)"><rect width="1120" height="58" rx="14" fill="rgba(255,255,255,.05)" stroke="rgba(255,255,255,.08)"/><text x="22" y="36" font-size="18">💡</text><text id="ex-fact" x="54" y="35" fill="#eef1ff" font-size="16"></text></g>`);
+
+/* scene control */
+const chips=$("#chips");SC.forEach((s,i)=>{const b=document.createElement("button");b.className="chip";b.textContent=s.label;b.onclick=()=>show(i);chips.appendChild(b);});
+let cur=0,pinned=false,timer;const DUR=15000;
+function show(i){cur=(i+SC.length)%SC.length;$$(".scene").forEach((e,j)=>e.classList.toggle("on",j===cur));
+ [...chips.children].forEach((b,j)=>{b.classList.remove("on");if(j===cur){void b.offsetWidth;b.classList.add("on");}});
+ chips.style.setProperty("--dur",pinned?"99999s":DUR/1000+"s");clearTimeout(timer);if(!pinned)timer=setTimeout(()=>show(cur+1),DUR);}
+$("#pin").onclick=()=>{pinned=!pinned;$("#pin").textContent=pinned?"▶ Resume":"⏸ Auto-play";$("#pin").classList.toggle("on",pinned);show(cur);};
+addEventListener("keydown",e=>{if(e.key==="ArrowRight")show(cur+1);if(e.key==="ArrowLeft")show(cur-1);if(e.key===" "&&e.target===document.body){e.preventDefault();$("#pin").click();}});
+const FACTS=["A node downloads every block and checks every rule itself, so you never trust anyone else's copy.",
+ "Grin deletes spent history as coins move, so its whole chain fits in a few gigabytes.",
+ "Pirate Chain hides sender, receiver and amount on every single transaction. No opt-out.",
+ "Monero mixes each payment with decoys and uses one-time addresses, so payments can't be linked.",
+ "The queue runs smallest-first so each node gets your connection to itself, then keeps running to stay current.",
+ "Once synced, a node only fetches about one new block every one to two minutes: very little traffic.",
+ "Headers are like a book's table of contents: small, quick to check, and they prove the chain's order."];
+let fi=0;function nextFact(){$("#ex-fact").textContent=FACTS[fi++%FACTS.length];}nextFact();setInterval(nextFact,7000);
+</script>
+<script>
+/* ---------- static panels ---------- */
+$("#cards").innerHTML=KEYS.map(k=>{const c=CH[k];return `<div class="glass card s4" id="cd-${k}" style="--c:${c.c}"><div class="halo"></div>
+ <div class="chd"><div class="ring"><svg class="r" viewBox="0 0 76 76"><circle cx="38" cy="38" r="34" fill="none" stroke="rgba(255,255,255,.07)" stroke-width="5"/><circle id="rg-${k}" cx="38" cy="38" r="34" fill="none" stroke="${c.c}" stroke-width="5" stroke-linecap="round" stroke-dasharray="0 214" style="transition:stroke-dasharray 1.5s;filter:drop-shadow(0 0 4px ${c.c})"/></svg>${AV[k](54)}</div>
+ <div><h4>${c.nick} <span style="color:${c.c}">· ${c.name}</span></h4><div class="sub">${c.tag} · queue step ${c.order} of 3</div><div class="sub" id="stg-${k}" style="color:#cfd7f7;margin-top:2px"></div></div><span class="badge" id="bd-${k}"></span></div>
+ <div class="bigpct"><b class="num" id="pc-${k}">0%</b><span id="pcs-${k}"></span></div><div class="bar"><i id="br-${k}"></i></div>
+ <canvas class="spark" id="sp-${k}"></canvas>
+ <div class="kv">${[["bk","Blocks"],["rt","Speed"],["et","Time left"],["pr","Peers"],["dn","Download"],["up","Upload"],["cpu","CPU"],["ram","RAM"]].map(([id,l])=>`<div><small>${l}</small><span class="num" id="${id}-${k}">—</span></div>`).join("")}</div>
+ <div class="tick" id="tk-${k}"></div><div class="about">${c.about}</div></div>`}).join("");
+
+function gauge(id,label,color){const ticks=Array.from({length:11},(_,i)=>{const a=(-120+i*24)*Math.PI/180,r1=78,r2=i%5?72:66;
+ return `<line x1="${100+r1*Math.sin(a)}" y1="${100-r1*Math.cos(a)}" x2="${100+r2*Math.sin(a)}" y2="${100-r2*Math.cos(a)}" stroke="rgba(255,255,255,${i%5?.25:.5})" stroke-width="2"/>`}).join("");
+ const arc=(r)=>{const a1=-120*Math.PI/180,a2=120*Math.PI/180;return `M${100+r*Math.sin(a1)} ${100-r*Math.cos(a1)} A${r} ${r} 0 1 1 ${100+r*Math.sin(a2)} ${100-r*Math.cos(a2)}`;};
+ return `<div class="dial"><svg viewBox="0 0 200 150"><defs><linearGradient id="gg-${id}" x1="0" x2="1"><stop offset="0" stop-color="${color}" stop-opacity=".2"/><stop offset="1" stop-color="${color}"/></linearGradient></defs>
+ <path d="${arc(86)}" fill="none" stroke="rgba(255,255,255,.07)" stroke-width="10" stroke-linecap="round"/><path id="ga-${id}" d="${arc(86)}" fill="none" stroke="url(#gg-${id})" stroke-width="10" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100" style="transition:stroke-dasharray 1.2s;filter:drop-shadow(0 0 5px ${color})"/>${ticks}
+ <g class="needle" id="gn-${id}" style="transform:rotate(-120deg)"><path d="M97 100 L100 30 L103 100Z" fill="#fff"/></g><circle cx="100" cy="100" r="8" fill="#0b1024" stroke="#fff" stroke-width="2"/>
+ <text x="100" y="134" text-anchor="middle" fill="#8f9bc4" font-size="10" id="gs-${id}"></text></svg><div class="val num" id="gv-${id}">—</div><div class="lab">${label}</div></div>`;}
+$("#dials").innerHTML=gauge("down","Download now","#5cc8ff")+gauge("up","Upload now","#c38bff")+gauge("disk","Disk write","#ff5fa2")+gauge("wifi","Wi-Fi link rate","#3ee6a3");
+function setGauge(id,frac,val,sub){frac=Math.max(0,Math.min(1,frac||0));$("#gn-"+id).style.transform=`rotate(${-120+240*frac}deg)`;$("#ga-"+id).setAttribute("stroke-dasharray",`${frac*100} 100`);$("#gv-"+id).textContent=val;$("#gs-"+id).textContent=sub||"";}
+const logFrac=(v,lo,hi)=>v<=lo?0:Math.min(1,Math.log10(v/lo)/Math.log10(hi/lo));
+
+const ringSvg=(id,col)=>`<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" fill="none" stroke="rgba(255,255,255,.07)" stroke-width="9"/><circle id="${id}" cx="50" cy="50" r="40" fill="none" stroke="${col}" stroke-width="9" stroke-linecap="round" stroke-dasharray="0 252" transform="rotate(-90 50 50)" style="transition:stroke-dasharray 1.5s,stroke 1s"/><text id="${id}-t" x="50" y="56" text-anchor="middle" fill="#fff" font-size="17" font-weight="800"></text></svg>`;
+$("#base").innerHTML=[["rb","Battery","#3ee6a3"],["rm","Free memory","#5cc8ff"],["rc","Node CPU","#c38bff"],["rd","Drive used","#ff5fa2"]].map(([id,l,c])=>`<div>${ringSvg(id,c)}<div class="val" id="${id}-v"></div><div class="lab">${l}</div></div>`).join("");
+function setRing(id,p,txt,col){const e=$("#"+id);e.setAttribute("stroke-dasharray",`${Math.max(.005,Math.min(1,p))*251} 252`);if(col)e.setAttribute("stroke",col);$("#"+id+"-t").textContent=txt;}
+
+/* ---------- charts ---------- */
+function setupCanvas(c){const r=devicePixelRatio||1,w=c.clientWidth,h=c.clientHeight;if(c.width!==w*r||c.height!==h*r){c.width=w*r;c.height=h*r;}const x=c.getContext("2d");x.setTransform(r,0,0,r,0,0);return [x,w,h];}
+function smoothLine(x,pts){if(pts.length<2)return;x.moveTo(pts[0][0],pts[0][1]);for(let i=1;i<pts.length;i++){const [x0,y0]=pts[i-1],[x1,y1]=pts[i],mx=(x0+x1)/2;x.bezierCurveTo(mx,y0,mx,y1,x1,y1);}}
+function niceMax(v){if(v<=0)return 1;const p=Math.pow(10,Math.floor(Math.log10(v)));for(const m of [1,2,2.5,5,10])if(m*p>=v)return m*p;return 10*p;}
+let netHover=null;
+function drawNet(){const c=$("#netchart");if(!HIST.length)return;const [x,w,h]=setupCanvas(c);x.clearRect(0,0,w,h);
+ const L=64,R=52,T=10,B=24,cw=w-L-R,ch=h-T-B;const t0=HIST[0].t,t1=HIST[HIST.length-1].t,span=Math.max(60,t1-t0);
+ const mb=v=>(v||0)*8/1e6;const series=[["grin","#34e08a",p=>mb(p.grin&&p.grin.down)],["pirate","#f6c445",p=>mb(p.pirate&&p.pirate.down)],["monero","#ff7b1c",p=>mb(p.monero&&p.monero.down)],
+  ["mac↓","#5cc8ff",p=>mb(p.if_down)],["mac↑","#c38bff",p=>mb(p.if_up)]];
+ const ymax=niceMax(Math.max(.5,...HIST.map(p=>Math.max(...series.map(s=>s[2](p)))))*1.1),dmax=niceMax(Math.max(5,...HIST.map(p=>p.disk||0))*1.1);
+ const X=t=>L+(t-t0)/span*cw,Y=v=>T+ch-(v/ymax)*ch,YD=v=>T+ch-(v/dmax)*ch;
+ x.font="11px system-ui,-apple-system,sans-serif";x.textBaseline="middle";
+ for(let i=0;i<=4;i++){const v=ymax*i/4,y=Y(v);x.strokeStyle="rgba(255,255,255,.06)";x.beginPath();x.moveTo(L,y);x.lineTo(L+cw,y);x.stroke();
+  x.fillStyle="#6f7aa6";x.textAlign="right";x.fillText(v.toFixed(v<10?1:0)+" Mbps",L-6,y);x.textAlign="left";x.fillStyle="#b9708f";x.fillText((dmax*i/4).toFixed(0)+" MB/s",L+cw+6,y);}
+ x.textAlign="center";x.fillStyle="#6f7aa6";for(let i=0;i<=5;i++){const t=t0+span*i/5;x.fillText(new Date(t*1000).toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit"}),L+cw*i/5,h-8);}
+ // disk bars
+ const bw=Math.max(1,cw/HIST.length*.7);x.fillStyle="rgba(255,95,162,.16)";HIST.forEach(p=>{const y=YD(p.disk||0);x.fillRect(X(p.t)-bw/2,y,bw,T+ch-y);});
+ series.forEach(([n,col,f],si)=>{const pts=HIST.map(p=>[X(p.t),Y(f(p))]);x.beginPath();smoothLine(x,pts);
+  if(si<3){x.lineTo(pts[pts.length-1][0],T+ch);x.lineTo(pts[0][0],T+ch);x.closePath();const g=x.createLinearGradient(0,T,0,T+ch);g.addColorStop(0,col+"55");g.addColorStop(1,col+"00");x.fillStyle=g;x.fill();x.beginPath();smoothLine(x,pts);}
+  x.strokeStyle=col;x.lineWidth=si===3?2.4:si===4?1.6:2;x.setLineDash(si===4?[5,4]:[]);x.shadowColor=col;x.shadowBlur=8;x.stroke();x.shadowBlur=0;x.setLineDash([]);});
+ if(netHover!=null){const i=Math.max(0,Math.min(HIST.length-1,Math.round((netHover-L)/cw*(HIST.length-1)))),p=HIST[i],hx=X(p.t);
+  x.strokeStyle="rgba(255,255,255,.35)";x.beginPath();x.moveTo(hx,T);x.lineTo(hx,T+ch);x.stroke();
+  const tip=$("#nettip");tip.style.opacity=1;tip.style.left=Math.min(w-190,hx+28)+"px";tip.style.top="20px";
+  tip.innerHTML=`<b>${new Date(p.t*1000).toLocaleTimeString()}</b><br>`+series.map(([n,col,f])=>`<span style="color:${col}">●</span> ${n==="mac↓"?"Whole Mac ↓":n==="mac↑"?"Whole Mac ↑":CH[n].name+" ↓"}: ${f(p).toFixed(2)} Mbps`).join("<br>")+`<br><span style="color:#ff5fa2">●</span> Disk: ${(p.disk||0).toFixed(1)} MB/s`;}
+ else $("#nettip").style.opacity=0;}
+$("#netchart").addEventListener("mousemove",e=>{netHover=e.offsetX;drawNet();});$("#netchart").addEventListener("mouseleave",()=>{netHover=null;drawNet();});
+function drawSpark(k){const c=$("#sp-"+k),[x,w,h]=setupCanvas(c);x.clearRect(0,0,w,h);const pts=[];
+ for(let i=6;i<HIST.length;i+=3){const a=HIST[i-6][k],b=HIST[i][k];if(a&&b&&a.cur!=null&&b.cur!=null&&b.cur>=a.cur)pts.push([HIST[i].t,(b.cur-a.cur)/(HIST[i].t-HIST[i-6].t)*60]);}
+ if(pts.length<2){x.fillStyle="#5f6a93";x.font="11px system-ui,-apple-system,sans-serif";x.fillText(stateOf(k)==="wait"?"Speed chart appears when this node starts":"Building speed history…",4,h/2);return;}
+ const t0=pts[0][0],t1=pts[pts.length-1][0],m=Math.max(...pts.map(p=>p[1]))*1.15||1;const P=pts.map(([t,v])=>[(t-t0)/(t1-t0||1)*w,h-4-(v/m)*(h-14)]);
+ x.beginPath();smoothLine(x,P);x.lineTo(w,h);x.lineTo(0,h);x.closePath();const g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,CH[k].c+"66");g.addColorStop(1,CH[k].c+"00");x.fillStyle=g;x.fill();
+ x.beginPath();smoothLine(x,P);x.strokeStyle=CH[k].c;x.lineWidth=2;x.stroke();const lp=P[P.length-1];x.fillStyle="#fff";x.beginPath();x.arc(lp[0]-2,lp[1],3,0,7);x.fill();
+ x.fillStyle="#8f9bc4";x.font="10px system-ui,-apple-system,sans-serif";x.textAlign="right";x.fillText("blocks/min · peak "+fmt(m/1.15),w-2,9);x.textAlign="left";}
+</script>
+<script>
+/* ---------- peer constellation ---------- */
+const hash=s=>{let h=2166136261;for(const c of String(s))h=Math.imul(h^c.charCodeAt(0),16777619);return (h>>>0)/4294967295;};
+let cnodes=[],cpk=[],chover=null;
+function buildConst(){const P=(S&&S.peers)||{};const list=[];KEYS.forEach((k,ki)=>(P[k]||[]).forEach(p=>list.push({k,ki,p,a:hash(p.ip+k)*Math.PI*2,rj:hash(p.ip)*.18})));
+ const old=new Map(cnodes.map(n=>[n.k+n.p.ip,n]));cnodes=list.map(n=>{const o=old.get(n.k+n.p.ip);return o?Object.assign(o,{p:n.p}):Object.assign(n,{born:performance.now()});});}
+function drawConst(t){const c=$("#const");if(!c||!c.clientWidth)return;const [x,w,h]=setupCanvas(c);x.clearRect(0,0,w,h);const cxm=w/2,cym=h/2,base=Math.min(w,h)*.5;
+ const radii={grin:.36,pirate:.6,monero:.84};
+ KEYS.forEach(k=>{x.strokeStyle=CH[k].c+"22";x.setLineDash([3,7]);x.beginPath();x.ellipse(cxm,cym,base*radii[k]*1.35,base*radii[k]*.82,0,0,7);x.stroke();x.setLineDash([]);});
+ const pos=n=>{const rr=radii[n.k]*(1+n.rj*.25),a=n.a+t/60000*(n.ki%2?1:-1)*(1+n.ki*.3);return [cxm+Math.cos(a)*base*rr*1.35,cym+Math.sin(a)*base*rr*.82];};
+ cnodes.forEach(n=>{const [px,py]=pos(n);n.x=px;n.y=py;const g=x.createLinearGradient(cxm,cym,px,py);g.addColorStop(0,CH[n.k].c+"05");g.addColorStop(1,CH[n.k].c+"55");
+  x.strokeStyle=g;x.lineWidth=1;x.beginPath();x.moveTo(cxm,cym);x.lineTo(px,py);x.stroke();
+  const st=stateOf(n.k);const kbps=n.p.down!=null?n.p.down:(st==="run"?20:2);const every=Math.max(250,4000/Math.max(.5,Math.sqrt(kbps)));
+  if(!n.next||t>n.next){cpk.push({n,s:t,d:900+hash(n.p.ip+t)*600});n.next=t+every;}});
+ cpk=cpk.filter(p=>t-p.s<p.d&&cnodes.includes(p.n));cpk.forEach(p=>{const f=(t-p.s)/p.d,px=p.n.x+(cxm-p.n.x)*f,py=p.n.y+(cym-p.n.y)*f;x.fillStyle=CH[p.n.k].c;x.shadowColor=CH[p.n.k].c;x.shadowBlur=10;x.beginPath();x.arc(px,py,2.4,0,7);x.fill();x.shadowBlur=0;});
+ cnodes.forEach(n=>{const age=Math.min(1,(performance.now()-n.born)/800),r=(n===chover?7:4.5)*age;x.fillStyle=CH[n.k].c;x.shadowColor=CH[n.k].c;x.shadowBlur=n===chover?22:12;x.beginPath();x.arc(n.x,n.y,r,0,7);x.fill();x.shadowBlur=0;
+  if(n.p.dir==="in"){x.strokeStyle="#fff";x.lineWidth=1.2;x.beginPath();x.arc(n.x,n.y,r+3,0,7);x.stroke();}});
+ const pr=1+.08*Math.sin(t/500);const g2=x.createRadialGradient(cxm,cym,0,cxm,cym,46*pr);g2.addColorStop(0,"rgba(92,200,255,.55)");g2.addColorStop(1,"rgba(92,200,255,0)");x.fillStyle=g2;x.beginPath();x.arc(cxm,cym,46*pr,0,7);x.fill();
+ x.fillStyle="#0b1024";x.strokeStyle="#5cc8ff";x.lineWidth=2;x.beginPath();x.arc(cxm,cym,22,0,7);x.fill();x.stroke();x.fillStyle="#fff";x.font="700 11px system-ui,-apple-system,sans-serif";x.textAlign="center";x.textBaseline="middle";x.fillText("YOU",cxm,cym);
+ x.textAlign="left";x.font="11px system-ui,-apple-system,sans-serif";KEYS.forEach((k,i)=>{x.fillStyle=CH[k].c;x.beginPath();x.arc(16,18+i*18,4,0,7);x.fill();x.fillStyle="#cfd7f7";x.fillText(`${CH[k].name}: ${((S&&S.peers&&S.peers[k])||[]).length} peers`,26,18+i*18);});
+ x.fillStyle="#5f6a93";x.fillText("○ ring = peer connected to you (inbound)",12,h-12);}
+$("#const").addEventListener("mousemove",e=>{let best=null,bd=14;cnodes.forEach(n=>{const d=Math.hypot(n.x-e.offsetX,n.y-e.offsetY);if(d<bd){bd=d;best=n;}});chover=best;const tip=$("#ctip");
+ if(best){const p=best.p;tip.style.opacity=1;tip.style.left=Math.min(e.offsetX+16,$("#const").clientWidth-230)+"px";tip.style.top=(e.offsetY+60)+"px";
+  tip.innerHTML=`<b style="color:${CH[best.k].c}">${CH[best.k].name} peer</b><br><span style="font-family:var(--mono)">${esc(p.ip)}</span><br>${p.dir==="in"?"Inbound (they connected to you)":"Outbound (you connected to them)"}<br>Their height: ${fmt(p.height)}`+
+  (p.down!=null?`<br>Sending you: ${p.down} kB/s`:"")+(p.ping!=null?`<br>Ping: ${(p.ping*1000).toFixed(0)} ms`:"")+(p.agent?`<br>${esc(p.agent)}`:"");}else tip.style.opacity=0;});
+$("#const").addEventListener("mouseleave",()=>{chover=null;$("#ctip").style.opacity=0;});
+
+/* ---------- peers table ---------- */
+function renderTabs(){$("#ptabs").innerHTML=KEYS.map(k=>`<button class="tab ${k===peerTab?"on":""}" data-k="${k}" style="${k===peerTab?`border-color:${CH[k].c}`:""}">${CH[k].name} · ${((S.peers||{})[k]||[]).length}</button>`).join("");
+ $$("#ptabs .tab").forEach(b=>b.onclick=()=>{peerTab=b.dataset.k;renderTabs();renderPeers();});}
+function renderPeers(){const L=((S.peers||{})[peerTab]||[]).slice();if(!L.length){$("#ptable").innerHTML=`<div style="padding:30px;text-align:center;color:var(--dim)">${stateOf(peerTab)==="wait"?CH[peerTab].nick+" is waiting in the queue, so there are no peers yet.":"Looking for peers…"}</div>`;return;}
+ const mx=Math.max(1,...L.map(p=>p.down||0));L.sort((a,b)=>(b.down||0)-(a.down||0));
+ $("#ptable").innerHTML=`<table><tr><th>Peer address</th><th>Dir</th><th>Their height</th><th>${peerTab==="monero"?"Sending you":peerTab==="pirate"?"Ping":"Software"}</th>${peerTab==="monero"?"<th>Connected</th>":""}</tr>`+
+ L.map(p=>`<tr><td class="ip">${esc(p.ip)}</td><td><span class="dirb">${p.dir==="in"?"⇠ in":"⇢ out"}</span></td><td class="num">${fmt(p.height)}</td><td class="num">${peerTab==="monero"?`<span class="mini" style="width:${(p.down||0)/mx*60}px;background:${CH.monero.c}"></span>${p.down} kB/s`:peerTab==="pirate"?(p.ping!=null?(p.ping*1000).toFixed(0)+" ms":"—"):esc((p.agent||"").replace("MW/",""))}</td>${peerTab==="monero"?`<td class="num">${dur(p.age)}</td>`:""}</tr>`).join("")+"</table>";}
+
+/* ---------- data pipeline ---------- */
+function renderPipe(){const wf=S.wifi||{},sys=S.system||{},st=S.speedtest||{};const usbM=parseFloat(sys.usb)*((sys.usb||"").includes("Gb")?1000:1)||null;
+ const segs=[["🌐","Internet plan",st.down?st.down/1e6:null,st.down?"measured":"run speed test"],["📶","Wi-Fi link",wf.tx||null,wf.phy?`${wf.phy} · ${((wf.channel||"").match(/\((\d+)GHz/)||[0,"?"])[1]==="2"?"2.4 GHz":((wf.channel||"").match(/\((\d+)GHz/)||[0,"?"])[1]+" GHz"}`:""],["💻","Your Mac",40000,"plenty"],["🔌","USB cable",usbM,usbM&&usbM<=480?"USB 2 mode":"USB 3+"],["💾","SSD itself",8000,"~1,000 MB/s"]];
+ const known=segs.filter(s=>s[2]);const minV=Math.min(...known.map(s=>s[2]));const flow=((S.iface||{}).down||0)*8/1e6;
+ const segW=1500/segs.length;let svg=`<defs><linearGradient id="pf" x1="0" x2="1"><stop offset="0" stop-color="#5cc8ff"/><stop offset="1" stop-color="#8be3ff"/></linearGradient></defs>`;
+ segs.forEach(([ic,nm,v,sub],i)=>{const x0=i*segW+20,wd=segW-40,th=v?Math.max(10,Math.min(64,8+Math.log10(v)*14)):18,bad=v===minV,col=bad?"#ff5d6c":v?"#5cc8ff":"#5f6a93";
+  svg+=`<rect x="${x0}" y="${70-th/2}" width="${wd}" height="${th}" rx="${th/2}" fill="${col}" opacity="${v?.22:.12}" ${bad?'class="glowp"':""}/><rect x="${x0}" y="${70-th/2}" width="${wd}" height="${th}" rx="${th/2}" fill="none" stroke="${col}" stroke-opacity=".7" ${v?"":'stroke-dasharray="4 5"'}/>
+  <line x1="${x0+8}" y1="70" x2="${x0+wd-8}" y2="70" stroke="${bad?"#ffb3ba":"#bfeaff"}" stroke-width="3" stroke-dasharray="2 14" stroke-linecap="round"><animate attributeName="stroke-dashoffset" from="32" to="0" dur="${Math.max(.25,2.5-Math.log10(1+flow*10)*.8)}s" repeatCount="indefinite"/></line>
+  <text x="${x0+wd/2}" y="22" text-anchor="middle" fill="#eef1ff" font-size="15" font-weight="700">${ic} ${nm}</text>
+  <text x="${x0+wd/2}" y="124" text-anchor="middle" fill="${bad?"#ff9aa5":"#cfd7f7"}" font-size="15" font-weight="800">${v?(v>=1000?(v/1000).toFixed(v>=10000?0:1)+" Gbps":v.toFixed(0)+" Mbps"):"?"}</text>
+  <text x="${x0+wd/2}" y="142" text-anchor="middle" fill="#8f9bc4" font-size="11.5">${bad?"⚠ narrowest pipe · ":""}${esc(sub)}</text>`;
+  if(i<segs.length-1)svg+=`<circle cx="${(i+1)*segW}" cy="70" r="6" fill="#0b1024" stroke="#5cc8ff" stroke-opacity=".6"/>`;});
+ $("#pipe").innerHTML=svg;const b=known.find(s=>s[2]===minV);
+ $("#verdict").innerHTML=b?`<b>Bottleneck: ${b[1]} (${minV.toFixed(0)} Mbps).</b> Your nodes are pulling <b>${flow.toFixed(1)} Mbps</b> right now. `+(b[1]==="Wi-Fi link"?`The Wi-Fi signal is ${wf.signal} dBm on the slow 2.4 GHz band. Moving closer to the router, switching to 5 GHz, or plugging in an Ethernet adapter would raise this the most.`:b[1]==="USB cable"?"Plug the drive straight into a USB-C port on the Mac to leave USB 2 mode.":b[1]==="Internet plan"?"Your internet plan itself is the limit.":"")+(st.down?"":" Run the speed test to see your internet plan's real speed."):"Measuring…";}
+
+/* ---------- wifi panel ---------- */
+function renderWifi(){const wf=S.wifi||{},st=S.speedtest||{};const sig=wf.signal,q=sig==null?0:sig>=-55?4:sig>=-63?3:sig>=-70?2:sig>=-78?1:0;const qc=["#ff5d6c","#ff5d6c","#f6c445","#3ee6a3","#3ee6a3"][q];
+ const ql=["Very weak","Weak","Fair","Good","Excellent"][q];$("#wifi-aside").textContent=wf.phy?ql+" signal":"";
+ $("#wifi").innerHTML=`<div class="wrow"><div class="bars">${[14,22,32,44].map((hh,i)=>`<i style="height:${hh}px;background:${i<q?qc:"rgba(255,255,255,.1)"}"></i>`).join("")}</div>
+ <div><div style="font-size:22px;font-weight:800;color:${qc}">${ql}</div><div style="color:var(--dim);font-size:12.5px">${sig??"?"} dBm signal · ${wf.noise??"?"} dBm noise · SNR ${sig!=null&&wf.noise!=null?sig-wf.noise:"?"} dB</div></div></div>
+ <div class="wgrid"><div><small>Link rate</small><span>${wf.tx??"?"} Mbps</span></div><div><small>Standard</small><span>${esc(wf.phy||"?")}</span></div><div><small>Band / channel</small><span>${esc(wf.channel||"?")}</span></div><div><small>Security</small><span>${esc(wf.security||"?")}</span></div></div>
+ <button class="btn" id="stbtn" ${st.status==="running"?"disabled":""}>${st.status==="running"?"⏳ Testing your internet… (~20 s)":"⚡ Run internet speed test"}</button>
+ <div class="st">${st.status==="done"?`Last test ${ago(st.t)}: <b style="color:#9fe0ff">${(st.down/1e6).toFixed(1)} Mbps down</b> · <b style="color:#d9b8ff">${(st.up/1e6).toFixed(1)} Mbps up</b> · ${st.rpm?st.rpm+" RPM responsiveness":""}`:st.status==="error"?"Speed test failed: "+esc(st.err):"Uses Apple's built-in networkQuality tool. Takes about 20 seconds and briefly uses your full bandwidth."}</div>`;
+ $("#stbtn").disabled=true;$("#stbtn").textContent="⚡ Speed test: run it from the Mac";}
+</script>
+<script>
+/* ---------- events / forecast / alerts / story ---------- */
+const EVI={start:"▶",stop:"■",stage:"◆",done:"🏁",era:"📅",pct:"🎯",speed:"⚡",drive:"🔌",recover:"🛠"};
+function renderEvents(){const E=(S.events||[]).slice().reverse();const html=E.length?E.slice(0,60).map(e=>{const c=e.chain?CH[e.chain].c:"#5cc8ff";
+ return `<div class="ev"><div class="ic" style="color:${c};background:${c}1f">${EVI[e.kind]||"•"}</div><div>${esc(e.text)}</div><div class="tm" title="${new Date(e.t*1000).toLocaleString()}">${ago(e.t)}</div></div>`}).join(""):`<div style="padding:24px;color:var(--dim);text-align:center">Milestones will appear here as the nodes progress: new years reached, stages, 10/25/50%…</div>`;
+ const el=$("#events");if(el.dataset.h!==html){el.innerHTML=html;el.dataset.h=html;}}
+function grinEta(){const g=S.grin||{};if(g.synced)return 0;if(!g.running)return null;const n=g.stage_n||1;const rest=n===1?3600*1.5:n===2?3600:900;return (g.eta||null)!=null?g.eta+(n===1?rest:0):null;}
+function renderForecast(){const gE=grinEta(),m=S.monero||{},p=S.pirate||{};const rows=[];
+ rows.push({k:"grin",s:0,e:gE,note:gE===0?"Synced":gE==null?"measuring":"includes ~1.5 h for the fast final stages"});
+ const pS=stateOf("pirate")==="wait"?gE:0,pE=p.running?(p.synced?0:p.eta):null;rows.push({k:"pirate",s:pS,e:pE!=null?pS+pE:null,note:stateOf("pirate")==="wait"?"starts when Grin finishes":p.synced?"Synced":"measuring"});
+ const mE=m.running?(m.synced?0:m.eta):null;rows.push({k:"monero",s:0,e:mE,note:m.running?"running now, alongside Grin":"queued"});
+ const horizon=Math.max(3600*6,...rows.map(r=>(r.e||r.s||0)*1.08));
+ $("#fc").innerHTML=rows.map(r=>{const c=CH[r.k].c,l=(r.s||0)/horizon*100,wd=r.e!=null?Math.max(1.5,(r.e-(r.s||0))/horizon*100):Math.max(4,100-l);
+  return `<div class="fcrow"><div class="nm"><i style="background:${c};box-shadow:0 0 8px ${c}"></i>${CH[r.k].name}</div><div class="fctrack"><span class="${r.e==null?"est":""}" style="left:${l}%;width:${Math.min(100-l,wd)}%;background:${c}"></span></div>
+  <div class="when">${r.e===0?"<b>Done ✓</b>":r.e!=null?`<b>${clockAt(r.e)}</b>${dur(r.e)}`:`<b>TBD</b>${r.s?"after "+clockAt(r.s):"…"}`}</div></div>`}).join("")+
+ `<div class="fcaxis"><span>now</span><span>${dur(horizon/2)}</span><span>${dur(horizon)}</span></div>`;
+ const all=rows.every(r=>r.e!=null);$("#fc-aside").textContent=all?"All synced by "+clockAt(Math.max(...rows.map(r=>r.e))):"estimates sharpen as speed is measured";}
+function renderAlerts(){const sys=S.system||{},wf=S.wifi||{},al=[];
+ if(S.drive===false)al.push(["","🔌","<b>The SanDisk is disconnected.</b> The nodes are paused. Plug it back in and everything restarts automatically within about 15 seconds. Nothing to click."]);
+ if(sys.charging===false)al.push(["","🔋",`<b>Plug in your charger.</b> Battery ${sys.battery}%, about ${sys.remaining||"?"} left. At 0% the Mac shuts down and every node stops.`]);
+ if(sys.usb&&/480/.test(sys.usb))al.push(["amber","🐢",`<b>Drive is in USB 2 mode (480 Mbps).</b> Plug it straight into a USB-C port on the Mac.`]);
+ if(wf.signal!=null&&(wf.signal<-67||(wf.tx&&wf.tx<100)))al.push(["amber","📶",`<b>Weak Wi-Fi: ${wf.signal} dBm, ${wf.tx} Mbps link on ${(wf.channel||"").includes("2GHz")?"2.4 GHz":"Wi-Fi"}.</b> This is the narrowest pipe. Move closer to the router or use 5 GHz.`]);
+ if(sys.mem_free_pct&&sys.mem_free_pct<15)al.push(["amber","🧠",`<b>Memory is tight (${sys.mem_free_pct}% free).</b> Closing Xcode or Chrome tabs gives the nodes more room.`]);
+ if(PUB&&Date.now()/1000-PUB>120)al.push(["","📡",`<b>No update from your Mac for ${dur(Date.now()/1000-PUB)}.</b> It may be asleep, offline or restarting. The nodes resume on their own, and this page catches up automatically.`]);
+ const h=al.map(([c,i,t])=>`<div class="alert ${c}"><span class="ic">${i}</span><span>${t}</span></div>`).join("");if($("#alerts").dataset.h!==h){$("#alerts").innerHTML=h;$("#alerts").dataset.h=h;}}
+let stories=[],si=0,typing=null,lastStory="";
+function typeStory(t){if(t===lastStory)return;lastStory=t;clearInterval(typing);const el=$("#story");let i=0;typing=setInterval(()=>{i+=2;el.innerHTML=esc(t.slice(0,i))+'<span class="cur"></span>';if(i>=t.length)clearInterval(typing);},16);}
+setInterval(()=>{if(stories.length)typeStory(stories[si++%stories.length]);},12000);
+function buildStories(){const g=S.grin||{},m=S.monero||{},p=S.pirate||{},sys=S.system||{},wf=S.wifi||{},net=S.iface||{};const hr=new Date().getHours();
+ const run=KEYS.filter(k=>stateOf(k)==="run").map(k=>CH[k].nick),done=KEYS.filter(k=>stateOf(k)==="done").map(k=>CH[k].nick);
+ const s=[`Good ${hr<12?"morning":hr<18?"afternoon":"evening"}! ${run.length?run.join(" and ")+(run.length>1?" are":" is")+" on the move.":"Everyone is resting."} ${done.length?done.join(", ")+" already made it home.":"Nobody has finished yet, but every block counts."} Your Mac is pulling ${rateFmt(net.down)} from the network right now.`];
+ if(g.running&&!g.synced)s.push(`Grinny is on stage ${g.stage_n||1} of 3: ${g.stage.toLowerCase()}. ${fmt(g.cur)} of ${fmt(g.tot)} done${g.rate?`, at ${fmt(g.rate)} a minute`:""}. Headers are the table of contents. The real chain comes after, and it's small.`);
+ if(m.running&&!m.synced)s.push(`Mona is ${(pct(m)*100).toFixed(1)}% up Monero mountain, reading blocks from ${monYr(eraOf("monero"))}. ${m.eta?`At this pace she summits in about ${dur(m.eta)}, around ${clockAt(m.eta)}.`:"I'm still timing her pace."} Early Monero blocks are tiny. They get heavier from 2017 on, so expect her to slow down.`);
+ if(stateOf("pirate")==="wait")s.push("Captain Arrr is docked in the harbor. The automation will launch Pirate Chain the moment Grin is done, no clicking needed.");
+ else if(p.running&&!p.synced)s.push(`Captain Arrr is sailing through ${p.era?new Date(p.era).getFullYear():"the early years"}, ${(pct(p)*100).toFixed(1)}% verified with ${p.peers} peers.`);
+ if(wf.tx&&wf.tx<100)s.push(`The network report: your Wi-Fi link is only ${wf.tx} Mbps at ${wf.signal} dBm on 2.4 GHz. That's the narrowest pipe in the whole chain, narrower than the USB cable. Moving closer to the router is the biggest free speed-up.`);
+ if(sys.charging===false)s.push(`Heads up: the Mac is on battery at ${sys.battery}%. Plug in so the expedition can run through the night.`);
+ stories=s;if(!lastStory)typeStory(s[0]);}
+
+function renderTotals(){const net=S.net||{};const vals=KEYS.map(k=>[k,(net[k]||{}).total_in||0,(net[k]||{}).total_out||0]);const sum=vals.reduce((a,v)=>a+v[1],0)||1;
+ let acc=0;const arcs=vals.map(([k,v])=>{const f=v/sum,s=acc;acc+=f;return f>0?`<circle cx="60" cy="60" r="46" fill="none" stroke="${CH[k].c}" stroke-width="16" pathLength="100" stroke-dasharray="${Math.max(0,f*100-1)} 100" stroke-dashoffset="${-s*100}" transform="rotate(-90 60 60)" style="filter:drop-shadow(0 0 4px ${CH[k].c})"/>`:"";}).join("");
+ $("#totals").innerHTML=`<svg viewBox="0 0 120 120" style="width:120px;flex:0 0 120px"><circle cx="60" cy="60" r="46" fill="none" stroke="rgba(255,255,255,.06)" stroke-width="16"/>${arcs}<text x="60" y="56" text-anchor="middle" fill="#fff" font-size="15" font-weight="800">${bytes(sum)}</text><text x="60" y="73" text-anchor="middle" fill="#8f9bc4" font-size="9.5">downloaded</text></svg>
+ <div style="flex:1;display:grid;gap:8px">${vals.map(([k,i,o])=>`<div style="display:flex;align-items:center;gap:8px;font-size:12.5px"><i style="width:9px;height:9px;border-radius:50%;background:${CH[k].c}"></i><span style="flex:1">${CH[k].name}</span><span class="num" style="color:#9fe0ff">↓ ${bytes(i)}</span><span class="num" style="color:#d9b8ff;width:70px;text-align:right">↑ ${bytes(o)}</span></div>`).join("")}
+ <div style="font-size:11px;color:var(--dim2);margin-top:2px">Share of downloads: ${vals.map(([k,i])=>`${CH[k].name} ${(i/sum*100).toFixed(0)}%`).join(" · ")}</div></div>`;}
+/* ---------- main update ---------- */
+function update(){const sys=S.system||{},sizes=sys.sizes||{},net=S.net||{},ps=S.procs||{},iface=S.iface||{},disk=S.disk||{},wf=S.wifi||{};
+ for(const k of KEYS){const d=S[k]||{},st=stateOf(k),p=overall(k);prevPct[k]=p;
+  $("#cd-"+k).classList.toggle("active",st==="run");const bd=$("#bd-"+k);bd.className="badge "+st;bd.textContent=st==="done"?"✓ Synced":st==="run"?"● Syncing":"◷ In queue";
+  $("#pc-"+k).textContent=(p*100).toFixed(p<.1?2:1)+"%";$("#br-"+k).style.width=(p*100).toFixed(2)+"%";$("#rg-"+k).setAttribute("stroke-dasharray",`${p*213.6} 214`);
+  $("#stg-"+k).textContent=st==="wait"?"Waiting for its turn in the queue":(d.stage||"")+(k==="grin"&&!d.synced&&d.stage_n?` · stage ${d.stage_n}/3`:"");
+  $("#pcs-"+k).textContent=st==="wait"?"in queue":`reading ${k==="grin"?(d.synced?"today":"headers"):monYr(eraOf(k))} · ${bytes(sizes[CH[k].dir])} on disk`;
+  $("#bk-"+k).textContent=d.cur!=null?`${(d.cur/1e6).toFixed(2)}/${(d.tot/1e6).toFixed(2)}M`:"—";$("#rt-"+k).textContent=d.rate?fmt(d.rate)+"/m":st==="run"?"timing…":"—";
+  $("#et-"+k).textContent=st==="done"?"Done!":st==="run"?(k==="grin"&&d.eta?dur(grinEta()):dur(d.eta)):"—";$("#pr-"+k).textContent=d.peers??"—";
+  $("#dn-"+k).textContent=net[k]?rateFmt(net[k].down):"—";$("#up-"+k).textContent=net[k]?rateFmt(net[k].up):"—";
+  $("#cpu-"+k).textContent=ps[k]?ps[k].cpu.toFixed(0)+"%":"—";$("#ram-"+k).textContent=ps[k]?bytes(ps[k].ram):"—";
+  const lines=(d.log||[]).map(l=>`<div>${esc(l)}</div>`).join("");const tk=$("#tk-"+k);if(tk.dataset.h!==lines){tk.innerHTML=lines||`<div style="color:var(--dim2)">no activity yet</div>`;tk.dataset.h=lines;}
+  if(prevSynced[k]===false&&d.synced){confetti(CH[k].c);toast(`🎉 ${CH[k].nick} made it! ${CH[k].name} is fully synced`);}prevSynced[k]=!!d.synced;
+  $("#ex-tr-"+k).setAttribute("width",1000*p);$("#ex-"+k).setAttribute("transform",`translate(${110+1000*p} ${lanes[k]})`);
+  const lab=`${CH[k].nick} · ${st==="wait"?"waiting in queue":st==="done"?"home!":(p*100).toFixed(1)+"%"}`;$("#ex-l-"+k).textContent=lab;$("#ex-lb-"+k).setAttribute("width",lab.length*7.4+24);
+  $("#rv-t-"+k).textContent=`${CH[k].name}: ${st==="run"&&net[k]?rateFmt(net[k].down):st==="done"?"synced":"waiting"}`;
+  const bps=net[k]?net[k].down:0,nb=st!=="run"?0:Math.min(14,Math.max(2,Math.round(Math.log10(1+bps/1000)*5))),rb=$("#rvb-"+k);
+  if(rb.dataset.n!=nb){rb.dataset.n=nb;rb.innerHTML=Array.from({length:nb},(_,i)=>`<circle r="5" fill="${CH[k].c}" filter="url(#glow)"><animateMotion dur="${(3.2-Math.min(2,bps/2e5)).toFixed(2)}s" begin="${(i*3/nb).toFixed(2)}s" repeatCount="indefinite"><mpath href="#rv${k}"/></animateMotion></circle>`).join("");}}
+ /* grin scene */
+ const g=S.grin||{},gp=g.synced?1:pct(g),n=Math.round(gp*18);for(let i=0;i<18;i++)$("#gs"+i).setAttribute("fill",i<n?"#34e08a":"rgba(255,255,255,.07)");
+ $("#g-bot").setAttribute("transform",`translate(0 ${(332-n*9.5)-130+8})`);gpeers.forEach((_,i)=>$("#gpeer"+i).style.opacity=i<(g.peers||0)?1:.15);
+ for(let i=0;i<3;i++){const on=(g.stage_n||1)-1===i&&!g.synced,dn=g.synced||(g.stage_n||1)-1>i;$("#gst"+i).setAttribute("fill",dn?"#34e08a":on?"rgba(52,224,138,.32)":"rgba(255,255,255,.06)");}
+ $("#cap-grin").textContent=!g.running?"Grinny is resting.":g.synced?"Tower complete! Grin is fully synced and keeping up with new blocks.":`Stage ${g.stage_n||1} of 3: ${g.stage}. ${fmt(g.cur)} of ${fmt(g.tot)} from ${g.peers} peers${g.rate?` at ${fmt(g.rate)}/min`:""}. After the headers, the rest of Grin goes quickly.`;
+ /* pirate scene */
+ const pr=S.pirate||{},pp=pct(pr),pst=stateOf("pirate");$("#harbor").style.opacity=pst==="wait"?1:0;$("#ship").setAttribute("transform",`translate(${pst==="wait"?125:110+1000*pp} 300)`);
+ $("#ship-era").textContent=pr.era?new Date(pr.era).getFullYear():"ARRR";
+ $("#cap-pirate").textContent=pst==="wait"?"The Captain is docked. The queue launches Pirate Chain automatically once Grin is done.":pst==="done"?"Land ho! Pirate Chain is fully synced.":`Sailing through ${pr.era?new Date(pr.era).getFullYear():"the early years"}: ${(pp*100).toFixed(1)}% verified with ${pr.peers} peers.${pr.eta?" ETA "+dur(pr.eta)+".":""}`;
+ /* monero scene */
+ const m=S.monero||{},mp=pct(m),mst=stateOf("monero"),path=$("#mpath"),Lm=path.getTotalLength(),pt=path.getPointAtLength(Lm*mp);
+ $("#climber").setAttribute("transform",`translate(${pt.x} ${pt.y})`);const md=$("#mdone");md.setAttribute("stroke-dasharray",Lm);md.setAttribute("stroke-dashoffset",Lm*(1-mp));
+ if(!$("#ylab").childElementCount)$("#ylab").innerHTML=[2016,2018,2020,2022,2024].map(y=>{const f=(y-2014.3)/(new Date().getFullYear()+new Date().getMonth()/12-2014.3),q=path.getPointAtLength(Lm*f);return `<g transform="translate(${q.x+14} ${q.y})"><rect x="-4" y="-10" width="42" height="18" rx="9" fill="rgba(6,9,20,.55)"/><text x="17" y="3" text-anchor="middle" fill="#ffd2ad" font-size="11.5" font-weight="600">${y}</text></g>`}).join("");
+ $("#cap-monero").textContent=mst==="wait"?"Mona is waiting at the trailhead.":mst==="done"?"Summit! Monero is fully synced.":`${(mp*100).toFixed(1)}% up, reading blocks from ${monYr(eraOf("monero"))}. ${m.rate?fmt(m.rate)+" blocks/min. ":""}${m.eta?"About "+dur(m.eta)+" to the top.":""}`;
+ /* river + basecamp scenes */
+ const totalPeers=KEYS.reduce((a,k)=>a+((S[k]||{}).peers||0),0);$("#rv-peers").textContent=totalPeers+" peers connected";$("#rv-disk").textContent=(disk.mbps||0).toFixed(1)+" MB/s writing";
+ $("#cap-river").textContent=`Each stream is one node's live download. Busier streams carry more glowing packets. Altogether ${rateFmt(iface.down)} is coming in and the SanDisk is writing ${(disk.mbps||0).toFixed(1)} MB/s.`;
+ const b=sys.battery,chg=sys.charging,bc=chg?"#3ee6a3":b<25?"#ff5d6c":b<50?"#f6c445":"#3ee6a3";
+ $("#bat-fill").setAttribute("width",b!=null?190*b/100:0);$("#bat-fill").setAttribute("fill",bc);$("#bat-txt").textContent=b!=null?b+"%":"?";$("#bat-sub").textContent=chg?"Charging: nodes can run all night":`On battery · ${sys.remaining||"?"} left`;$("#bolt").setAttribute("opacity",chg?1:0);
+ const usb=sys.usb||"?",fast=!/480|12 Mb/.test(usb);$("#usb-txt").textContent=usb;$("#usb-sub").textContent=fast?"Fast lane: full speed":"USB 2 slow lane. Plug straight into the Mac";
+ if($("#cablebits").dataset.u!==usb){$("#cablebits").dataset.u=usb;const dd=fast?.7:3.6,nn=fast?12:4;$("#cablebits").innerHTML=Array.from({length:nn},(_,i)=>`<circle r="6" fill="${fast?"#3ee6a3":"#f6c445"}" filter="url(#glow)"><animateMotion dur="${dd}s" begin="${(i*dd/nn).toFixed(2)}s" repeatCount="indefinite"><mpath href="#cable"/></animateMotion></circle>`).join("");}
+ $("#cap-basecamp").textContent=(chg?"Plugged in, so the expedition can run overnight. ":"On battery: at 0% the Mac shuts down and every node stops. ")+(fast?"The drive cable is fast.":"The drive cable is stuck in USB 2 mode.");
+ $("#cap-expedition").textContent=`Each traveller walks from the year their chain began to today. `+KEYS.map(k=>`${CH[k].nick} ${stateOf(k)==="done"?"has arrived":stateOf(k)==="run"?"is walking":"is waiting"}`).join(", ")+".";
+ $("#cap-explain").textContent="Every block is fetched from peers, checked against the rules, then locked onto your drive. Nothing is trusted, everything is verified.";
+ /* KPIs, gauges, basecamp */
+ $("#k-down").textContent=rateFmt(iface.down);$("#k-up").textContent=rateFmt(iface.up);$("#k-disk").textContent=(disk.mbps||0).toFixed(1)+" MB/s";$("#k-peers").textContent=totalPeers;
+ $("#k-bat").textContent=b!=null?b+"%"+(chg?" ⚡":""):"—";$("#k-bat-i").style.color=bc;
+ setGauge("down",logFrac(iface.down*8,1e4,1e8),rateFmt(iface.down),"10 kbps → 100 Mbps");setGauge("up",logFrac(iface.up*8,1e3,1e7),rateFmt(iface.up),"1 kbps → 10 Mbps");
+ setGauge("disk",logFrac(disk.mbps||0,.1,1000),(disk.mbps||0).toFixed(1)+" MB/s",`${disk.tps||0} ops/s · scale to 1 GB/s`);setGauge("wifi",logFrac(wf.tx||0,1,1200),(wf.tx||"?")+" Mbps",wf.signal!=null?`${wf.signal} dBm · ${(wf.channel||"").includes("2GHz")?"2.4 GHz":"5/6 GHz"}`:"");
+ $("#net-aside").textContent=`${iface.iface||""} · nodes downloaded ${bytes(KEYS.reduce((a,k)=>a+((net[k]||{}).total_in||0),0))} this session`;
+ setRing("rb",(b||0)/100,b!=null?b+"%":"?",bc);$("#rb-v").textContent=chg?"Charging ⚡":(sys.remaining||"?")+" left";
+ setRing("rm",(sys.mem_free_pct||0)/100,(sys.mem_free_pct||0)+"%",sys.mem_free_pct<15?"#ff5d6c":"#5cc8ff");$("#rm-v").textContent="of 8 GB";
+ const cpu=KEYS.reduce((a,k)=>a+((ps[k]||{}).cpu||0),0);setRing("rc",Math.min(1,cpu/800),cpu.toFixed(0)+"%");$("#rc-v").textContent="8 cores";
+ const used=sys.disk_total?(sys.disk_total-sys.disk_free)/sys.disk_total:0;setRing("rd",used,(used*100).toFixed(1)+"%");$("#rd-v").textContent=bytes(sys.disk_free)+" free";
+ $("#base-aside").textContent=`drive: ${usb}`;
+ const tot=sys.disk_total||1,segs=KEYS.map(k=>[CH[k].name,sizes[CH[k].dir]||0,CH[k].c]);
+ $("#diskbar").innerHTML=segs.map(([n,v,c])=>`<div title="${n}: ${bytes(v)}" style="width:${Math.max(.4,v/tot*100)}%;background:${c};box-shadow:0 0 10px ${c}"></div>`).join("");
+ $("#disklegend").innerHTML=segs.map(([n,v,c])=>`<span><i style="background:${c}"></i>${n} ${bytes(v)}</span>`).join("")+`<span><i style="background:rgba(255,255,255,.15)"></i>Free ${bytes(sys.disk_free)}</span><span style="margin-left:auto">Expected when done: ~260 GB Monero · Pirate TBD · Grin ~5 GB</span>`;
+ $("#peer-aside").textContent=totalPeers+" total";$("#foot").textContent="Updated "+new Date().toLocaleTimeString();
+ renderAlerts();renderForecast();renderEvents();renderTotals();renderPipe();renderWifi();renderTabs();renderPeers();buildConst();buildStories();}
+
+/* ---------- loop ---------- */
+let PUB=0;
+async function poll(){try{const r=await fetch("https://gist.githubusercontent.com/ROGELIO-FRAY/c89ad4de1c11a9610c9e393fb8f0168e/raw/status.json?t="+Date.now(),{cache:"no-store"});const j=await r.json();if(j.status&&j.status.grin){S=j.status;HIST=j.history||[];PUB=j.published;lastOk=PUB*1000;
+  const age=Date.now()/1000-PUB;$("#livedot").classList.toggle("bad",age>120);$("#livetxt").textContent=age>120?"Mac offline · "+ago(PUB):"Live · "+Math.max(0,Math.round(age))+"s ago";update();drawNet();KEYS.forEach(drawSpark);}}
+ catch(e){$("#livedot").classList.add("bad");$("#livetxt").textContent="Reconnecting";if(S)renderAlerts();}}
+async function pollHist(){}
+setInterval(()=>{$("#clock").textContent=new Date().toLocaleString(undefined,{weekday:"short",hour:"numeric",minute:"2-digit",second:"2-digit"});},1000);
+addEventListener("resize",()=>{drawNet();KEYS.forEach(drawSpark);});
+show(0);requestAnimationFrame(drawBg);poll().then(pollHist);setInterval(poll,15000);setInterval(()=>{if(PUB){const a=Date.now()/1000-PUB;if(a<=120)$("#livetxt").textContent="Live · "+Math.round(a)+"s ago";}},1000);
+</script></body></html>
