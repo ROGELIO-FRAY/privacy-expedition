@@ -632,7 +632,10 @@ function update(){const sys=S.system||{},sizes=sys.sizes||{},net=S.net||{},ps=S.
 
 
 /* ---------- real-time ticker: counts forward every second between data updates ---------- */
-function curNow(k){const d=S&&S[k];if(!d||d.cur==null||stateOf(k)!=="run"||!d.rate||!S.time)return d?d.cur:null;const age=Math.max(0,Date.now()/1000-S.time);return Math.min(d.tot,d.cur+d.rate*age/60);}
+const shown={};
+function curNow(k){const d=S&&S[k];if(!d||d.cur==null||stateOf(k)!=="run"||!d.rate||!S.time)return d?d.cur:null;const age=Math.max(0,Date.now()/1000-S.time);
+ let c=Math.min(d.tot,d.cur+d.rate*Math.min(age,180)/60);const key=k+(d.stage||"");const s=shown[k];
+ if(s&&s.key===key&&c<s.v)c=s.v+Math.max(0,d.rate/60*.25);shown[k]={key,v:Math.min(d.tot,c)};return shown[k].v;}
 function pctNow(k){const d=S[k];if(!d||!d.running)return overall(k);if(d.synced)return 1;const c=curNow(k),p=d.tot?c/d.tot:0;if(k==="grin"){const n=d.stage_n||1,w=[0,.55,.85,1];return w[n-1]+(w[n]-w[n-1])*p;}return p;}
 function tick(){if(!S)return;const age=Math.max(0,Date.now()/1000-S.time);
  for(const k of KEYS){const d=S[k]||{};if(stateOf(k)!=="run"||!d.rate)continue;const p=pctNow(k),c=curNow(k);
@@ -644,7 +647,7 @@ function tick(){if(!S)return;const age=Math.max(0,Date.now()/1000-S.time);
 setInterval(tick,1000);
 /* ---------- loop ---------- */
 let PUB=0;
-async function poll(){try{const r=await fetch("https://gist.githubusercontent.com/ROGELIO-FRAY/c89ad4de1c11a9610c9e393fb8f0168e/raw/status.json?t="+Date.now(),{cache:"no-store"});const j=await r.json();if(j.status&&j.status.grin){S=j.status;HIST=j.history||[];PUB=j.published;lastOk=PUB*1000;
+async function poll(){try{const r=await fetch("https://gist.githubusercontent.com/ROGELIO-FRAY/c89ad4de1c11a9610c9e393fb8f0168e/raw/status.json?t="+Date.now(),{cache:"no-store"});const j=await r.json();if(j.published&&j.published<PUB){return;}if(j.status&&j.status.grin){S=j.status;HIST=j.history||[];PUB=j.published;lastOk=PUB*1000;
   const age=Date.now()/1000-PUB;$("#livedot").classList.toggle("bad",age>120);$("#livetxt").textContent=age>120?"Mac offline · "+ago(PUB):"Live · "+Math.max(0,Math.round(age))+"s ago";update();drawNet();KEYS.forEach(drawSpark);}}
  catch(e){$("#livedot").classList.add("bad");$("#livetxt").textContent="Reconnecting";if(S)renderAlerts();}}
 async function pollHist(){}
