@@ -225,7 +225,7 @@ footer{margin-top:18px;text-align:center;color:var(--dim2);font-size:11.5px}
   <div class="glass s6"><div class="ph"><h3>Basecamp · your Mac &amp; drive</h3><span class="aside" id="base-aside"></span></div><div class="base" id="base"></div>
    <div class="ph" style="padding-top:0"><h3>Space on the SanDisk</h3></div><div style="padding:6px 18px 18px"><div id="diskbar" style="display:flex;height:16px;border-radius:8px;overflow:hidden;background:rgba(255,255,255,.06)"></div><div class="legend" id="disklegend" style="padding:8px 0 0"></div></div></div>
  </div>
- <footer>📱 Live copy on GitHub Pages: your Mac sends fresh data every 10 seconds, and the counters tick in real time between updates (peer addresses masked). · 🛡 Auto-recovery is on: after a restart, power loss, Wi-Fi drop or drive replug, everything comes back by itself. · Everything here runs on your Mac. Nothing leaves it except the nodes' own peer traffic. · <span id="foot"></span></footer>
+ <footer>📱 Live copy on GitHub Pages: your Mac sends fresh data every minute (GitHub's limit), and the counters tick every second in between (peer addresses masked). · 🛡 Auto-recovery is on: after a restart, power loss, Wi-Fi drop or drive replug, everything comes back by itself. · Everything here runs on your Mac. Nothing leaves it except the nodes' own peer traffic. · <span id="foot"></span></footer>
 </div>
 <script>
 "use strict";
@@ -554,7 +554,7 @@ function renderAlerts(){const sys=S.system||{},wf=S.wifi||{},al=[];
  if(sys.usb&&/480/.test(sys.usb))al.push(["amber","🐢",`<b>Drive is in USB 2 mode (480 Mbps).</b> Plug it straight into a USB-C port on the Mac.`]);
  if(wf.signal!=null&&(wf.signal<-67||(wf.tx&&wf.tx<100)))al.push(["amber","📶",`<b>Weak Wi-Fi: ${wf.signal} dBm, ${wf.tx} Mbps link on ${(wf.channel||"").includes("2GHz")?"2.4 GHz":"Wi-Fi"}.</b> This is the narrowest pipe. Move closer to the router or use 5 GHz.`]);
  if(sys.mem_free_pct&&sys.mem_free_pct<15)al.push(["amber","🧠",`<b>Memory is tight (${sys.mem_free_pct}% free).</b> Closing Xcode or Chrome tabs gives the nodes more room.`]);
- if(PUB&&Date.now()/1000-PUB>120)al.push(["","📡",`<b>No update from your Mac for ${dur(Date.now()/1000-PUB)}.</b> It may be asleep, offline or restarting. The nodes resume on their own, and this page catches up automatically.`]);
+ if(PUB&&Date.now()/1000-PUB>300)al.push(["","📡",`<b>No update for ${dur(Date.now()/1000-PUB)}.</b> Either the Mac is asleep or offline, or GitHub is briefly holding back updates. The nodes keep running either way, and this page catches up automatically.`]);
  const h=al.map(([c,i,t])=>`<div class="alert ${c}"><span class="ic">${i}</span><span>${t}</span></div>`).join("");if($("#alerts").dataset.h!==h){$("#alerts").innerHTML=h;$("#alerts").dataset.h=h;}}
 let stories=[],si=0,typing=null,lastStory="";
 function typeStory(t){if(t===lastStory)return;lastStory=t;clearInterval(typing);const el=$("#story");let i=0;typing=setInterval(()=>{i+=2;el.innerHTML=esc(t.slice(0,i))+'<span class="cur"></span>';if(i>=t.length)clearInterval(typing);},16);}
@@ -652,10 +652,10 @@ setInterval(tick,1000);
 /* ---------- loop ---------- */
 let PUB=0;
 async function poll(){try{const r=await fetch("https://gist.githubusercontent.com/ROGELIO-FRAY/c89ad4de1c11a9610c9e393fb8f0168e/raw/status.json?t="+Date.now(),{cache:"no-store"});const j=await r.json();if(j.published&&j.published<PUB){return;}if(j.status&&j.status.grin){S=j.status;HIST=j.history||[];PUB=j.published;lastOk=PUB*1000;
-  const age=Date.now()/1000-PUB;$("#livedot").classList.toggle("bad",age>120);$("#livetxt").textContent=age>120?"Mac offline · "+ago(PUB):"Live · "+Math.max(0,Math.round(age))+"s ago";update();drawNet();KEYS.forEach(drawSpark);}}
+  const age=Date.now()/1000-PUB;$("#livedot").classList.toggle("bad",age>300);$("#livetxt").textContent=age>300?"No update · "+ago(PUB):"Live · "+Math.max(0,Math.round(age))+"s ago";update();drawNet();KEYS.forEach(drawSpark);}}
  catch(e){$("#livedot").classList.add("bad");$("#livetxt").textContent="Reconnecting";if(S)renderAlerts();}}
 async function pollHist(){}
 setInterval(()=>{$("#clock").textContent=new Date().toLocaleString(undefined,{weekday:"short",hour:"numeric",minute:"2-digit",second:"2-digit"});},1000);
 addEventListener("resize",()=>{drawNet();KEYS.forEach(drawSpark);});
-show(0);requestAnimationFrame(drawBg);poll().then(pollHist);setInterval(poll,5000);setInterval(()=>{if(PUB){const a=Date.now()/1000-PUB;if(a<=120)$("#livetxt").textContent="Live · "+Math.round(a)+"s ago";}},1000);
+show(0);requestAnimationFrame(drawBg);poll().then(pollHist);setInterval(poll,15000);setInterval(()=>{if(PUB){const a=Date.now()/1000-PUB;if(a<=300)$("#livetxt").textContent="Live · "+Math.round(a)+"s ago";}},1000);
 </script></body></html>
