@@ -265,7 +265,9 @@ monero:(sz=62,x="",y="")=>`<svg class="av" ${x!==""?`x="${x}" y="${y}"`:""} widt
 const bg=$("#bgfx"),bx=bg.getContext("2d");let stars=[],shoot=null;
 function rsz(){const r=devicePixelRatio||1;bg.width=innerWidth*r;bg.height=innerHeight*r;stars=Array.from({length:240},()=>({x:Math.random()*bg.width,y:Math.random()*bg.height,r:(Math.random()*1.3+.2)*r,p:Math.random()*6}));}
 addEventListener("resize",rsz);rsz();
-function drawBg(t){const w=bg.width,h=bg.height;bx.fillStyle="#060914";bx.fillRect(0,0,w,h);
+let lastFrame=0,constVisible=true;
+new IntersectionObserver(e=>{constVisible=e[0].isIntersecting;}).observe(document.querySelector("#const"));
+function drawBg(t){if(t-lastFrame<33){requestAnimationFrame(drawBg);return;}lastFrame=t;const w=bg.width,h=bg.height;bx.fillStyle="#060914";bx.fillRect(0,0,w,h);
  const blobs=[["52,224,138",.18,.12],["255,123,28",.82,.2],["92,200,255",.5,.85],["195,139,255",.15,.75]];
  blobs.forEach(([c,fx,fy],i)=>{const x=w*(fx+.06*Math.sin(t/9000+i*2)),y=h*(fy+.05*Math.cos(t/7000+i)),R=Math.max(w,h)*.45;
   const g=bx.createRadialGradient(x,y,0,x,y,R);g.addColorStop(0,`rgba(${c},.10)`);g.addColorStop(1,`rgba(${c},0)`);bx.fillStyle=g;bx.fillRect(0,0,w,h);});
@@ -273,7 +275,7 @@ function drawBg(t){const w=bg.width,h=bg.height;bx.fillStyle="#060914";bx.fillRe
  if(!shoot&&Math.random()<.003)shoot={x:Math.random()*w*.8,y:Math.random()*h*.35,l:0};
  if(shoot){bx.globalAlpha=1-shoot.l/50;const gr=bx.createLinearGradient(shoot.x,shoot.y,shoot.x-120,shoot.y-50);gr.addColorStop(0,"#fff");gr.addColorStop(1,"rgba(255,255,255,0)");
   bx.strokeStyle=gr;bx.lineWidth=2;bx.beginPath();bx.moveTo(shoot.x,shoot.y);bx.lineTo(shoot.x-120,shoot.y-50);bx.stroke();shoot.x+=16;shoot.y+=7;if(++shoot.l>50)shoot=null;}
- bx.globalAlpha=1;drawConfetti();drawConst(t);requestAnimationFrame(drawBg);}
+ bx.globalAlpha=1;drawConfetti();if(constVisible)drawConst(t);requestAnimationFrame(drawBg);}
 
 /* ---------- confetti + toast ---------- */
 const cf=$("#confetti"),cx=cf.getContext("2d");let bits=[];
