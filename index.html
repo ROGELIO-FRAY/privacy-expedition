@@ -39,7 +39,7 @@ body{overflow-x:hidden}
 #alerts{display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap}
 .alert{flex:1 1 380px;display:flex;gap:12px;align-items:center;padding:10px 14px;border-radius:14px;background:linear-gradient(90deg,rgba(255,93,108,.16),rgba(255,93,108,.05));border:1px solid rgba(255,93,108,.38);animation:slideIn .5s}
 .alert.amber{background:linear-gradient(90deg,rgba(246,196,69,.16),rgba(246,196,69,.04));border-color:rgba(246,196,69,.38)}
-.alert .ic{font-size:20px;animation:wob 1.4s infinite}.alert b{color:#ffc2c8}.alert.amber b{color:#ffe29a}
+.alert .ic{font-size:20px;animation:wob 1.4s infinite}.alert b{color:#ffc2c8}.alert.amber b{color:#ffe29a}.alert.ok{background:linear-gradient(90deg,rgba(62,230,163,.16),rgba(62,230,163,.04));border-color:rgba(62,230,163,.4)}.alert.ok b{color:#a8ffd8}
 @keyframes wob{50%{transform:rotate(-10deg) scale(1.12)}}@keyframes slideIn{from{opacity:0;transform:translateY(-8px)}}
 /* stage */
 .stage{height:440px;overflow:hidden;border-radius:var(--r)}
@@ -545,7 +545,9 @@ function renderForecast(){const gE=grinEta(),m=S.monero||{},p=S.pirate||{};const
  `<div class="fcaxis"><span>now</span><span>${dur(horizon/2)}</span><span>${dur(horizon)}</span></div>`;
  const all=rows.every(r=>r.e!=null);$("#fc-aside").textContent=all?"All synced by "+clockAt(Math.max(...rows.map(r=>r.e))):"estimates sharpen as speed is measured";}
 function renderAlerts(){const sys=S.system||{},wf=S.wifi||{},al=[];
- if(S.drive===false)al.push(["","🔌","<b>The SanDisk is disconnected.</b> The nodes are paused. Plug it back in and everything restarts automatically within about 15 seconds. Nothing to click."]);
+ if(S.pause==="requested")al.push(["amber","⏳","<b>Getting the SanDisk ready to unplug…</b> Stopping the nodes cleanly."]);
+ if(S.pause==="ejected"||S.pause==="waiting")al.push(["ok","✅","<b>Safe to unplug the SanDisk.</b> Plug it back in (ideally with the drive's own USB-C cable) and everything resumes by itself."]);
+ if(S.drive===false&&!S.pause)al.push(["","🔌","<b>The SanDisk is disconnected.</b> The nodes are paused. Plug it back in and everything restarts automatically within about 15 seconds. Nothing to click."]);
  if(sys.charging===false)al.push(["","🔋",`<b>Plug in your charger.</b> Battery ${sys.battery}%, about ${sys.remaining||"?"} left. At 0% the Mac shuts down and every node stops.`]);
  if(sys.usb&&/480/.test(sys.usb))al.push(["amber","🐢",`<b>Drive is in USB 2 mode (480 Mbps).</b> Plug it straight into a USB-C port on the Mac.`]);
  if(wf.signal!=null&&(wf.signal<-67||(wf.tx&&wf.tx<100)))al.push(["amber","📶",`<b>Weak Wi-Fi: ${wf.signal} dBm, ${wf.tx} Mbps link on ${(wf.channel||"").includes("2GHz")?"2.4 GHz":"Wi-Fi"}.</b> This is the narrowest pipe. Move closer to the router or use 5 GHz.`]);
